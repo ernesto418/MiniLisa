@@ -2,6 +2,7 @@
   "name": "rag-notas",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Buscador y RAG local para carpetas de notas: una sola página HTML que funciona sin conexión.",
   "type": "module",
   "scripts": {

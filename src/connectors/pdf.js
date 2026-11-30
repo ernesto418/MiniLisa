@@ -20,7 +20,7 @@ async function pdfToSections(buf) {
     const tc = await page.getTextContent();
     let t = '';
     for (const it of tc.items) { if (!('str' in it)) continue; t += it.str; t += it.hasEOL ? '\n' : (it.str.endsWith(' ') ? '' : ' '); }
-    sections.push({ loc: `Página ${p}`, text: t.replace(/ +/g, ' ') });
+    sections.push({ loc: `Page ${p}`, text: t.replace(/ +/g, ' ') });
     page.cleanup();
   }
   try { await task.destroy(); } catch { /* ignore */ }

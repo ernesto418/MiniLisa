@@ -2,7 +2,7 @@
 import { loadLLM } from '../ai/loader.js';
 import { S } from '../core/state.js';
 import { CHAT_KEYS, missingList } from '../storage/models.js';
-import { $, fmtTime } from './dom.js';
+import { $, fmtClock, fmtTime } from './dom.js';
 import { esc } from './highlight.js';
 
 // ======================= AI answers =======================
@@ -22,33 +22,33 @@ async function askAI(q) {
   if (!S.models?.canChat) {
     const m = S.models;
     $('#ansBody').innerHTML = !m
-      ? 'La IA no está disponible: <b>no hay ninguna carpeta de modelos conectada</b>. Los resultados de abajo sí funcionan. Abre <b>Ajustes</b> → <b>Elegir</b> y selecciona la carpeta <code>modelos</code>.'
-      : `La IA no está disponible. Estoy buscando en la carpeta <b>«${esc(m.dirName)}»</b> (revisada a las ${new Date(m.checkedAt).toLocaleTimeString('es-ES')}) y <b>falta: ${esc(missingList(m, CHAT_KEYS))}</b>. Los resultados de abajo sí funcionan. En <b>Ajustes</b> ves qué archivos encontré y dónde; si acabas de copiar el archivo, pulsa allí <b>Volver a revisar</b>.`;
+      ? 'The AI is not available: <b>no models folder is connected</b>. The results below do work. Open <b>Settings</b> → <b>Choose another folder</b> and select the <code>models</code> folder.'
+      : `The AI is not available. I am looking in the folder <b>"${esc(m.dirName)}"</b> (checked at ${fmtClock(m.checkedAt)}) and <b>missing: ${esc(missingList(m, CHAT_KEYS))}</b>. The results below do work. <b>Settings</b> shows which files I found and where; if you have just copied the file, click <b>Check again</b> there.`;
     status.textContent = ''; return;
   }
   const sources = S.results.slice(0, S.settings.k);
-  if (!sources.length) { $('#ansBody').textContent = 'No encontré fragmentos relacionados en tus notas, así que no hay nada que resumir.'; status.textContent = ''; return; }
+  if (!sources.length) { $('#ansBody').textContent = 'I found no related fragments in your notes, so there is nothing to summarize.'; status.textContent = ''; return; }
   $('#btnStop').hidden = false;
   const ctrl = new AbortController(); S.abortAnswer = ctrl;
   try {
     if (!S.llm.ready) {
-      status.textContent = 'Cargando la IA (solo la primera vez, puede tardar un poco)…';
+      status.textContent = 'Loading the AI (only the first time, it may take a while)…';
       $('#ansBody').innerHTML = '<span class="caret"></span>';
-      if (!(await loadLLM())) { $('#ansBody').textContent = 'No se pudo cargar la IA.'; return; }
+      if (!(await loadLLM())) { $('#ansBody').textContent = 'Could not load the AI.'; return; }
       if (ctrl.signal.aborted) return;
     }
-    status.textContent = 'Leyendo las fuentes…';
+    status.textContent = 'Reading the sources…';
     const t0 = performance.now(); let first = 0;
     const { text } = await S.engine.ask(q, {
       llm: S.llm, hits: sources, k: sources.length, signal: ctrl.signal,
-      onProgress: (p) => { if (p.total) status.textContent = `Leyendo las fuentes… ${Math.round(100 * p.processed / p.total)} %`; },
-      onText: (t) => { if (!first) { first = performance.now(); status.textContent = 'Escribiendo…'; } renderAnswer(t, false); },
+      onProgress: (p) => { if (p.total) status.textContent = `Reading the sources… ${Math.round(100 * p.processed / p.total)}%`; },
+      onText: (t) => { if (!first) { first = performance.now(); status.textContent = 'Writing…'; } renderAnswer(t, false); },
     });
-    renderAnswer(text || 'No obtuve respuesta.', true);
-    status.textContent = `Lista en ${fmtTime((performance.now() - t0) / 1000)} · fuentes 1–${sources.length}`;
+    renderAnswer(text || 'No answer was returned.', true);
+    status.textContent = `Ready in ${fmtTime((performance.now() - t0) / 1000)} · sources 1–${sources.length}`;
   } catch (e) {
-    if (ctrl.signal.aborted || e.name === 'AbortError') { status.textContent = 'Detenida.'; renderAnswer($('#ansBody').textContent || '', true); }
-    else { console.error(e); status.textContent = ''; $('#ansBody').textContent = 'Error de la IA: ' + (e.message || e); }
+    if (ctrl.signal.aborted || e.name === 'AbortError') { status.textContent = 'Stopped.'; renderAnswer($('#ansBody').textContent || '', true); }
+    else { console.error(e); status.textContent = ''; $('#ansBody').textContent = 'AI error: ' + (e.message || e); }
   } finally { if (S.abortAnswer === ctrl) S.abortAnswer = null; $('#btnStop').hidden = true; }
 }
 

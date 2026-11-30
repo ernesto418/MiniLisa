@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'RAG-Notas.html').as_uri()
-MODELS = str(ROOT / 'dist' / 'modelos')
+MODELS = str(ROOT / 'dist' / 'models')
 WORK = ROOT / 'tests' / '.work'
 SHOTS = WORK / 'screenshots'
 CHROME = os.environ.get('CHROME_PATH') or shutil.which('google-chrome') or shutil.which('chromium') or None
@@ -22,9 +22,9 @@ def check(cond, what):
     if not cond: failures.append(what)
 
 def has_models():
-    return (Path(MODELS) / 'busqueda' / 'model_quantized.onnx').exists()
+    return (Path(MODELS) / 'search' / 'model_quantized.onnx').exists()
 def has_llm():
-    return any((Path(MODELS) / 'ia').glob('*.gguf')) if (Path(MODELS) / 'ia').exists() else False
+    return any((Path(MODELS) / 'ai').glob('*.gguf')) if (Path(MODELS) / 'ai').exists() else False
 
 MOCK = r"""
 (() => {
@@ -87,7 +87,7 @@ async def search(pg, q, mode='search'):
     await pg.wait_for_timeout(300)
     for _ in range(60):
         info = await pg.inner_text('#resInfo')
-        if info and 'Cargando' not in info: break
+        if info and 'Loading' not in info: break
         await asyncio.sleep(0.5)
     res = await pg.evaluate("() => [...document.querySelectorAll('#resList .res')].slice(0,5).map(li => li.querySelector('.num').textContent + '. ' + li.querySelector('.rtitle').textContent + ' [' + (li.querySelector('.loc')?.textContent||'') + '] ' + [...li.querySelectorAll('.badge')].map(b=>b.textContent).join('+') + ' :: ' + li.querySelector('.snip').textContent.slice(0,90))")
     print(f'\nQUERY ({mode}): {q}\n  info: {info}')
@@ -110,7 +110,7 @@ async def ask(pg, q, timeout=600000):
     await pg.fill('#q', q)
     await pg.click('#qbtn')
     await pg.wait_for_timeout(300)
-    await pg.wait_for_function("() => /Lista en|Error|Detenida/.test(document.getElementById('ansStatus').textContent) || /no está disponible/.test(document.getElementById('ansBody').textContent)", timeout=timeout)
+    await pg.wait_for_function("() => /Ready in|error|Stopped/i.test(document.getElementById('ansStatus').textContent) || /not available|AI error/.test(document.getElementById('ansBody').textContent)", timeout=timeout)
     return await pg.inner_text('#ansBody')
 
 def titles(res):

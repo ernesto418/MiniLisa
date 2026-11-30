@@ -27,7 +27,7 @@ Using both together is called **hybrid search**.
  inverted index    (384 numbers/fragment)                     RAG: 4 best → ai/llm.js
    └────┬─────────────┘                                       → answer with citations (ui/answer.js)
         ▼
-  storage/index-store.js  _rag_indice/indice.json + vectores.bin
+  storage/index-store.js  _rag_index/index.json + vectors.bin
 ```
 
 Everything after the connectors is done by the **engine** (`src/engine/engine.js`), which has no user interface: documents in, search results and answers out. The app's interface only calls its API (`ui/results.js`, `ui/answer.js`), and `core/indexer.js` decides which files to read. Other apps can use the same engine: see [ENGINE.md](ENGINE.md).
@@ -137,7 +137,7 @@ The quality of the answer depends mostly on steps 1 to 7: if the search does not
 
 ## 9. Persistence and updates: `src/engine/engine.js` (`export`/`import`), `src/core/indexer.js`, `src/storage/`
 
-- Index in `_rag_indice/indice.json` (documents, fragments and metadata) and `_rag_indice/vectores.bin` (Float32, 384 per fragment), as produced by `engine.export()`.
+- Index in `_rag_index/index.json` (documents, fragments and metadata) and `_rag_index/vectors.bin` (Float32, 384 per fragment), as produced by `engine.export()`.
 - It is saved **inside the notes folder** or, if it is a shared folder, **in another folder**: in that case, the notes folder is only read.
 - **Incremental update**: the size and modification date of each file are compared with the saved ones.
   - Unchanged files keep their fragments and vectors.

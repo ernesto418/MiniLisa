@@ -91,7 +91,7 @@ How the ranking works is explained in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 2. Meaning-based search
 
-It needs the embedding model files: the five files of `models/busqueda/` (see the main README → "Models") plus the two ONNX Runtime files from `node_modules/onnxruntime-web/dist/`. Serve them with your app, or let the user pick them.
+It needs the embedding model files: the five files of `models/search/` (see the main README → "Models") plus the two ONNX Runtime files from `node_modules/onnxruntime-web/dist/`. Serve them with your app, or let the user pick them.
 
 ```js
 import { createEngine } from 'rag-notas/engine';
@@ -123,7 +123,7 @@ const { hits } = await engine.search('why was the material late?');   // keyword
 import { LocalLLM } from 'rag-notas/engine/llm';
 
 const llm = new LocalLLM();
-await llm.load(ggufFile, wllamaWasmFile);    // models/ia/*.gguf and node_modules/@wllama/wllama/esm/wasm/wllama.wasm
+await llm.load(ggufFile, wllamaWasmFile);    // models/ai/*.gguf and node_modules/@wllama/wllama/esm/wasm/wllama.wasm
 
 const { text, sources } = await engine.ask('Why was project Alpha late?', {
   llm, k: 4,
@@ -150,7 +150,6 @@ engine.addDocuments(docs);
 
 - Files that cannot be read become documents with `error` (and no text), so you can list them: `engine.documents().filter((d) => d.error)`.
 - Supported formats and how to add one: [CONNECTORS.md](CONNECTORS.md).
-- Error messages from the file readers are in Spanish (the language of the RAG-Notas interface).
 
 ## 5. Saving the index
 

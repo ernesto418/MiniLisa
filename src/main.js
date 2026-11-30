@@ -24,7 +24,7 @@ async function init() {
   $('#btnPickModels').onclick = chooseModelsFolder;
   $('#btnUpdate').onclick = () => updateIndex();
   $('#btnBannerUpdate').onclick = () => updateIndex();
-  $('#btnCancel').onclick = () => { S.abort?.abort(); $('#progText').textContent = 'Deteniendo…'; };
+  $('#btnCancel').onclick = () => { S.abort?.abort(); $('#progText').textContent = 'Stopping…'; };
   $('#btnSettings').onclick = () => { renderSettings(); $('#dlgSettings').showModal(); };
   $('#btnCloseSettings').onclick = () => $('#dlgSettings').close();
   $('#btnStop').onclick = () => S.abortAnswer?.abort();
@@ -35,8 +35,8 @@ async function init() {
   $$('.modes button').forEach((b) => b.onclick = () => {
     S.mode = b.dataset.mode;
     $$('.modes button').forEach((x) => x.classList.toggle('on', x === b));
-    $('#q').placeholder = S.mode === 'ask' ? 'Haz una pregunta, p. ej.: ¿Por qué se retrasó el proyecto Alfa?' : 'Busca palabras o frases, p. ej.: presupuesto proveedor   o   "acta de reunión"';
-    $('#qbtn').textContent = S.mode === 'ask' ? 'Preguntar' : 'Buscar';
+    $('#q').placeholder = S.mode === 'ask' ? 'Ask a question, e.g.: Why was project Alpha delayed?' : 'Search words or phrases, e.g.: supplier budget   or   "meeting minutes"';
+    $('#qbtn').textContent = S.mode === 'ask' ? 'Ask' : 'Search';
     if (S.mode === 'search') $('#answer').hidden = true;
     else if (S.models?.canChat && !S.llm.ready) loadLLM();
     $('#q').focus();
@@ -59,7 +59,7 @@ async function init() {
   $('#setup').hidden = false;
   if (stored) {
     $('#btnResume').hidden = false;
-    $('#btnResume').textContent = `Continuar con «${stored.name}»`;
+    $('#btnResume').textContent = `Continue with "${stored.name}"`;
     $('#btnResume').onclick = () => openNotes(stored, true);
     if (await permission(stored, 'read', false).catch(() => false)) await openNotes(stored, false).catch(() => false);
   }
@@ -67,6 +67,6 @@ async function init() {
 }
 
 window.addEventListener('beforeunload', (e) => { if (S.busy) { e.preventDefault(); e.returnValue = ''; } });
-init().catch((e) => { console.error(e); toast('Error al iniciar: ' + e.message, 'error'); });
+init().catch((e) => { console.error(e); toast('Error on startup: ' + e.message, 'error'); });
 // test hook
 window.__rag = S;

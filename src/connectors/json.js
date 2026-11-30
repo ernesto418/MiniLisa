@@ -17,7 +17,7 @@ const JSON_ADAPTERS = [];
 
 function jsonToSections(text, fileTitle) {
   let data;
-  try { data = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { throw new Error('JSON no válido: ' + e.message); }
+  try { data = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { throw new Error('invalid JSON: ' + e.message); }
   for (const a of JSON_ADAPTERS) {
     if (a.detect(data, fileTitle)) { const r = a.read(data, fileTitle); return { title: r.title, sections: [], deferred: { adapter: a.id, data: r.data } }; }
   }

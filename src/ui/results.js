@@ -13,10 +13,10 @@ function fillFilters() {
   for (const { id: p } of S.engine.documents()) { const parts = p.split('/'); folders.add(parts.length > 1 ? parts[0] : ''); types.add(SUPPORTED[extOf(p)]); }
   const fsel = $('#fFolder'); const cur = fsel.value;
   const fval = (f) => (f ? 'd:' + f : 'root');
-  fsel.innerHTML = '<option value="*">Todas las carpetas</option>' + [...folders].sort().map((f) => `<option value="${esc(fval(f))}">${f ? esc(f) : '(archivos sueltos)'}</option>`).join('');
+  fsel.innerHTML = '<option value="*">All folders</option>' + [...folders].sort().map((f) => `<option value="${esc(fval(f))}">${f ? esc(f) : '(loose files)'}</option>`).join('');
   fsel.value = [...folders].map(fval).includes(cur) ? cur : '*';
   const tsel = $('#fType'); const curT = tsel.value;
-  tsel.innerHTML = '<option value="*">Todos los tipos</option>' + [...types].filter(Boolean).sort().map((t) => `<option>${esc(t)}</option>`).join('');
+  tsel.innerHTML = '<option value="*">All types</option>' + [...types].filter(Boolean).sort().map((t) => `<option>${esc(t)}</option>`).join('');
   tsel.value = [...types].includes(curT) ? curT : '*';
   $('#fFolder').parentElement.hidden = folders.size < 2 && types.size < 2;
 }
@@ -35,9 +35,9 @@ async function runSearch(withAI = S.mode === 'ask') {
   const q = $('#q').value.trim();
   if (!q) return;
   const st = S.engine.stats();
-  if (!st.chunks) { $('#resInfo').textContent = 'El índice está vacío: no hay nada en lo que buscar todavía.'; return; }
+  if (!st.chunks) { $('#resInfo').textContent = 'The index is empty: there is nothing to search yet.'; return; }
   // the embedding model is loaded on first use
-  if (S.models?.canEmbed && st.vectors && !S.emb.ready) { $('#resInfo').textContent = 'Cargando la búsqueda por significado…'; await loadEmbedder(); }
+  if (S.models?.canEmbed && st.vectors && !S.emb.ready) { $('#resInfo').textContent = 'Loading meaning-based search…'; await loadEmbedder(); }
   const res = await S.engine.search(q, { limit: 40, infix: S.settings.infix, filter: docFilter() });
   S.results = res.hits; S.selected = -1;
   S.resVariants = new Set(res.variants);
@@ -47,8 +47,8 @@ async function runSearch(withAI = S.mode === 'ask') {
 
 function badges(r) {
   let b = '';
-  if (r.keyword) b += `<span class="badge kw" title="Contiene: ${esc(r.keyword.terms.join(', '))}">palabras</span>`;
-  if (r.semantic != null) b += `<span class="badge sem" title="Parecido de significado: ${(r.semantic * 100).toFixed(0)}">significado</span>`;
+  if (r.keyword) b += `<span class="badge kw" title="Contains: ${esc(r.keyword.terms.join(', '))}">words</span>`;
+  if (r.semantic != null) b += `<span class="badge sem" title="Similarity of meaning: ${(r.semantic * 100).toFixed(0)}">meaning</span>`;
   return b;
 }
 
@@ -56,11 +56,11 @@ function renderResults(q = '', semOn = false) {
   const list = $('#resList');
   if (!S.results.length) {
     list.innerHTML = '';
-    $('#resInfo').innerHTML = q ? `Sin resultados para <b>${esc(q)}</b>.${S.settings.infix ? '' : ' Prueba a activar «buscar dentro de palabras».'}` : '';
+    $('#resInfo').innerHTML = q ? `No results for <b>${esc(q)}</b>.${S.settings.infix ? '' : ' Try turning on "Also search inside words".'}` : '';
     renderDetail(); return;
   }
   const nKw = S.results.filter((r) => r.keyword).length;
-  $('#resInfo').innerHTML = `${S.results.length} fragmentos · ${nKw} con las palabras buscadas${semOn ? ' · ordenados combinando palabras y significado' : ''}`;
+  $('#resInfo').innerHTML = `${S.results.length === 1 ? '1 fragment' : `${S.results.length} fragments`} · ${nKw} with the search words${semOn ? ' · ranked by words and meaning combined' : ''}`;
   const k = S.settings.k;
   list.innerHTML = S.results.map((r, n) => {
     const vars = r.keyword ? new Set(r.keyword.variants) : null;
@@ -85,14 +85,14 @@ function renderDetail(chunkIdx = null) {
   let r = S.results[S.selected];
   const i = chunkIdx ?? r?.index;
   box.hidden = !S.results.length && chunkIdx == null;
-  if (i == null) { box.innerHTML = '<div class="detail-empty">Selecciona un resultado para leer el fragmento completo.</div>'; return; }
+  if (i == null) { box.innerHTML = '<div class="detail-empty">Select a result to read the whole fragment.</div>'; return; }
   const c = S.engine.getChunk(i);
   const prevSame = S.engine.getChunk(i - 1)?.docId === c.docId; const nextSame = S.engine.getChunk(i + 1)?.docId === c.docId;
   const vars = S.resVariants;
   box.innerHTML = `<div class="d-head"><div class="d-title">${esc(c.title || c.docId.split('/').pop())}</div>
       <div class="d-meta">${esc(c.docId)}${c.loc ? ' · ' + esc(c.loc) : ''}</div>
-      <div class="d-actions"><button class="small" id="dOpen">Abrir archivo</button>
-      <button class="small ghost" id="dPrev" ${prevSame ? '' : 'disabled'}>↑ Anterior</button><button class="small ghost" id="dNext" ${nextSame ? '' : 'disabled'}>↓ Siguiente</button></div></div>
+      <div class="d-actions"><button class="small" id="dOpen">Open file</button>
+      <button class="small ghost" id="dPrev" ${prevSame ? '' : 'disabled'}>↑ Previous</button><button class="small ghost" id="dNext" ${nextSame ? '' : 'disabled'}>↓ Next</button></div></div>
     <div class="d-text">${highlight(c.text, vars).replace(/\n/g, '<br>')}</div>`;
   $('#dOpen').onclick = () => openFile(c);
   $('#dPrev').onclick = () => renderDetail(i - 1);
@@ -105,12 +105,12 @@ async function openFile(c) {
     const ext = extOf(c.docId);
     const viewable = { pdf: 'application/pdf', txt: 'text/plain;charset=utf-8', md: 'text/plain;charset=utf-8', csv: 'text/plain;charset=utf-8', log: 'text/plain;charset=utf-8' }[ext];
     let url = URL.createObjectURL(viewable ? new Blob([f], { type: viewable }) : f);
-    const page = /^Página (\d+)$/.exec(c.loc || '');
+    const page = /^Page (\d+)$/.exec(c.loc || '');
     if (ext === 'pdf' && page) url += '#page=' + page[1];
     if (viewable && window.open(url, '_blank')) { /* opened in a new tab */ }
-    else { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); toast(`«${f.name}» se ha descargado: ábrelo desde la barra de descargas del navegador.`); }
+    else { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); toast(`"${f.name}" has been downloaded: open it from the browser's downloads bar.`); }
     setTimeout(() => URL.revokeObjectURL(url), 120000);
-  } catch (e) { toast('No se pudo abrir el archivo: ' + e.message, 'error'); }
+  } catch (e) { toast('Could not open the file: ' + e.message, 'error'); }
 }
 
 export { fillFilters, docFilter, runSearch, badges, renderResults, selectResult, renderDetail, openFile };

@@ -24,13 +24,13 @@ A connector or adapter returns a list of **sections**:
 {
   title: 'Meeting minutes 2026-03-12',     // document title (optional: if missing, the file name is used)
   sections: [
-    { loc: 'Página 3',          text: '…' },              // loc = where the text is inside the document
+    { loc: 'Page 3',            text: '…' },              // loc = where the text is inside the document
     { loc: 'T-2 · Install pumps', text: '…', atomic: true } // atomic = it is a record: never merged with others
   ]
 }
 ```
 
-- **`loc`** is shown next to the title in each result. The built-in connectors use Spanish labels, because the interface is in Spanish: «Página 3» (page 3), «Diapositiva 2» (slide 2), «Hoja Costes» (sheet "Costes"); a record shows its own label, e.g. «T-2 · Install pumps».
+- **`loc`** is shown next to the title in each result: "Page 3", "Slide 2", "Sheet Costs"; a record shows its own label, e.g. "T-2 · Install pumps".
 - **`atomic: true`** marks a **record**: a requirement, a task or a contact. The chunker never joins it with the previous one or splits it unless it is very long, so each record shows up as a result of its own. Normal sections (paragraphs of a document) are grouped and split into fragments of about 1000 characters.
 - Whitespace is normalized afterwards (`cleanSections`), so there is no need to clean up the text.
 
@@ -40,7 +40,7 @@ A connector or adapter returns a list of **sections**:
 // src/connectors/index.js
 const CONNECTORS = [
   …
-  { id: 'eml', label: 'Correo', extensions: ['eml'],   // label is shown in the UI (Spanish: "Email")
+  { id: 'eml', label: 'Email', extensions: ['eml'],    // label is shown in the type filter
     parse: async (file, ctx) => {
       const raw = decodeText(new Uint8Array(await file.arrayBuffer()));
       const subject = (/^Subject: (.*)$/m.exec(raw) || [])[1] || ctx.fallbackTitle;
@@ -51,8 +51,8 @@ const CONNECTORS = [
 ```
 
 - `file` is the file (a `Blob`); `ctx` contains `{ path, ext, fallbackTitle }`.
-- The extension becomes supported automatically: folder walking includes it, the "type" filter shows it, and it no longer appears under «Archivos no compatibles» (Unsupported files).
-- If the connector throws an exception, the file appears in Settings → «Archivos con problemas» (Files with problems) with that message. Messages should be clear and in Spanish, the interface language (e.g. «JSON no válido: …», "invalid JSON: …").
+- The extension becomes supported automatically: folder walking includes it, the "type" filter shows it, and it no longer appears under "Unsupported files".
+- If the connector throws an exception, the file appears in Settings → "Files with problems" with that message, so make it clear (e.g. "invalid JSON: …").
 - `crossFile: true` means that when one file of that type changes, **all** files of that type are read again. It is only needed if the files refer to each other (the JSON connector has it because of the adapters).
 - Everything must work **without a network**. If a library is needed, install it with npm and esbuild will inline it into the HTML.
 

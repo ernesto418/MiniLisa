@@ -8,26 +8,26 @@ function renderStatus() {
   const st = S.engine.stats();
   const nFiles = st.documents - st.failed;
   const nChunks = st.chunks;
-  setChip('#stFolder', S.dir ? S.dir.name : 'Sin carpeta', S.dir ? 'ok' : 'off');
-  setChip('#stIndex', S.dir ? (nChunks ? `${fmtN(nFiles)} documentos · ${fmtN(nChunks)} fragmentos` : 'Índice vacío') : 'Índice —', nChunks ? 'ok' : 'off');
+  setChip('#stFolder', S.dir ? S.dir.name : 'No folder', S.dir ? 'ok' : 'off');
+  setChip('#stIndex', S.dir ? (nChunks ? `${fmtN(nFiles)} documents · ${fmtN(nChunks)} fragments` : 'Empty index') : 'Index —', nChunks ? 'ok' : 'off');
   const nVec = st.vectors;
   let sem, semState;
-  if (S.embLoading) { sem = 'Significado: cargando…'; semState = 'wait'; }
-  else if (S.emb.ready) { sem = nChunks && nVec < nChunks ? `Significado: ${Math.round(100 * nVec / nChunks)} %` : 'Significado: activo'; semState = nVec < nChunks ? 'wait' : 'ok'; }
-  else { sem = 'Significado: sin modelo'; semState = 'off'; }
+  if (S.embLoading) { sem = 'Meaning: loading…'; semState = 'wait'; }
+  else if (S.emb.ready) { sem = nChunks && nVec < nChunks ? `Meaning: ${Math.round(100 * nVec / nChunks)}%` : 'Meaning: on'; semState = nVec < nChunks ? 'wait' : 'ok'; }
+  else { sem = 'Meaning: no model'; semState = 'off'; }
   setChip('#stSem', sem, semState);
   let ai, aiState;
-  if (S.llmLoading) { ai = 'IA: cargando…'; aiState = 'wait'; }
-  else if (S.llm.ready) { ai = 'IA: lista'; aiState = 'ok'; }
-  else if (S.models?.canChat) { ai = 'IA: disponible'; aiState = 'idle'; }
-  else { ai = 'IA: sin modelo'; aiState = 'off'; }
+  if (S.llmLoading) { ai = 'AI: loading…'; aiState = 'wait'; }
+  else if (S.llm.ready) { ai = 'AI: ready'; aiState = 'ok'; }
+  else if (S.models?.canChat) { ai = 'AI: available'; aiState = 'idle'; }
+  else { ai = 'AI: no model'; aiState = 'off'; }
   setChip('#stAI', ai, aiState);
-  $('#stAI').title = $('#stSem').title = S.models ? `Carpeta de modelos: «${S.models.dirName}» (clic para ver detalle)` : 'Sin carpeta de modelos (clic para elegir)';
+  $('#stAI').title = $('#stSem').title = S.models ? `Models folder: "${S.models.dirName}" (click for details)` : 'No models folder (click to choose one)';
   $('#btnUpdate').disabled = !S.dir || S.busy;
   $('#app').hidden = !S.dir;
   $('#emptyHint').hidden = !(S.dir && !nChunks && !S.busy);
   const skN = S.skippedCount || 0;
-  $('#emptySkipped').textContent = skN ? ` Hay ${fmtN(skN)} archivo(s) de un tipo que no puedo leer (detalle en Ajustes).` : '';
+  $('#emptySkipped').textContent = skN ? ` There are ${fmtN(skN)} file(s) of a type I cannot read (details in Settings).` : '';
   $('#modelsHint').hidden = !(S.dir && !S.models?.canEmbed && !S.models?.canChat);
 }
 

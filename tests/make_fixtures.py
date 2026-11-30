@@ -1,10 +1,10 @@
 """Creates the sample folders used by the tests in tests/.work/fixtures (all data is invented).
 
-  notas/      Word, PDF (2 pages), MHT (OneNote web export, German), Excel, PowerPoint with notes,
+  notes/      Word, PDF (2 pages), MHT (OneNote web export, German), Excel, PowerPoint with notes,
               Markdown, text and a broken .docx — in three project subfolders
-  compartida/ a shared folder (another app's _version.json, _purged.json and .lock files),
+  shared/     a shared folder (another app's _version.json, _purged.json and .lock files),
               generic JSON, a broken JSON, a text file and an image (unsupported)
-  indice/     empty folder used as the separate index location
+  index/      empty folder used as the separate index location
 """
 import json, os, quopri, shutil
 from pathlib import Path
@@ -16,7 +16,7 @@ from reportlab.pdfgen import canvas
 
 FX = Path(__file__).resolve().parent / '.work' / 'fixtures'
 
-def notas(d):
+def notes(d):
     for sub in ['Proyecto Alfa', 'Projekt Beta', 'Proyecto Gamma']: (d / sub).mkdir(parents=True)
     doc = Document()
     doc.add_heading('Acta de reunión – Proyecto Alfa (12/03/2026)', 1)
@@ -81,7 +81,7 @@ def shared(d):
 
 def main():
     shutil.rmtree(FX, ignore_errors=True)
-    notas(FX / 'notas'); shared(FX / 'compartida'); (FX / 'indice').mkdir(parents=True); (FX / 'indice' / '.keep').write_text('')
+    notes(FX / 'notes'); shared(FX / 'shared'); (FX / 'index').mkdir(parents=True); (FX / 'index' / '.keep').write_text('')
     print('fixtures in', FX)
 
 if __name__ == '__main__':

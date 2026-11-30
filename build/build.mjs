@@ -1,9 +1,9 @@
 // Builds dist/: one self-contained HTML page plus the folder layout the page expects.
 //
 //   dist/RAG-Notas.html            app: JS, CSS and the PDF.js worker inlined; no external URL is loaded
-//   dist/modelos/runtime/          WebAssembly engines, copied from node_modules
-//   dist/modelos/busqueda/         embedding model   (copied from models/busqueda if present)
-//   dist/modelos/ia/               language model     (copied from models/ia if present)
+//   dist/models/runtime/           WebAssembly engines, copied from node_modules
+//   dist/models/search/            embedding model   (copied from models/search if present)
+//   dist/models/ai/                language model    (copied from models/ai if present)
 //
 // The models are not in the repository (size); see README → "Models".
 import * as esbuild from 'esbuild';
@@ -29,7 +29,7 @@ const wllamaClassicWorker = {
 };
 
 fs.rmSync(DIST, { recursive: true, force: true });
-fs.mkdirSync(r('dist/modelos/runtime'), { recursive: true });
+fs.mkdirSync(r('dist/models/runtime'), { recursive: true });
 
 const bundle = await esbuild.build({
   entryPoints: [r('src/main.js')], bundle: true, format: 'esm', write: false, minify: true,
@@ -47,17 +47,17 @@ fs.writeFileSync(r('dist/RAG-Notas.html'), html);
 
 const copy = (from, to) => { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); };
 const ort = r('node_modules/onnxruntime-web/dist');
-copy(path.join(ort, 'ort-wasm-simd-threaded.asyncify.wasm'), r('dist/modelos/runtime/ort-wasm-simd-threaded.asyncify.wasm'));
-copy(path.join(ort, 'ort-wasm-simd-threaded.asyncify.mjs'), r('dist/modelos/runtime/ort-wasm-simd-threaded.asyncify.mjs'));
-copy(r('node_modules/@wllama/wllama/esm/wasm/wllama.wasm'), r('dist/modelos/runtime/wllama.wasm'));
+copy(path.join(ort, 'ort-wasm-simd-threaded.asyncify.wasm'), r('dist/models/runtime/ort-wasm-simd-threaded.asyncify.wasm'));
+copy(path.join(ort, 'ort-wasm-simd-threaded.asyncify.mjs'), r('dist/models/runtime/ort-wasm-simd-threaded.asyncify.mjs'));
+copy(r('node_modules/@wllama/wllama/esm/wasm/wllama.wasm'), r('dist/models/runtime/wllama.wasm'));
 
 let models = 0;
-for (const sub of ['busqueda', 'ia']) {
+for (const sub of ['search', 'ai']) {
   const dir = r('models', sub);
   if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir)) {
     if (f.startsWith('.') || f.toLowerCase() === 'readme.md') continue;
-    const to = r('dist/modelos', sub, f);
+    const to = r('dist/models', sub, f);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     try { fs.linkSync(path.join(dir, f), to); } catch { fs.copyFileSync(path.join(dir, f), to); }
     models++;
@@ -66,5 +66,5 @@ for (const sub of ['busqueda', 'ia']) {
 for (const f of ['USER_GUIDE.txt', 'THIRD_PARTY_NOTICES.md']) if (fs.existsSync(r(f))) copy(r(f), r('dist', f));
 
 console.log(`dist/RAG-Notas.html  ${(fs.statSync(r('dist/RAG-Notas.html')).size / 1e6).toFixed(2)} MB`);
-console.log(`dist/modelos/runtime  3 engine files`);
-console.log(models ? `dist/modelos  ${models} model files copied from models/` : 'models/ is empty: the app will run keyword search only (see README → Models)');
+console.log(`dist/models/runtime  3 engine files`);
+console.log(models ? `dist/models  ${models} model files copied from models/` : 'models/ is empty: the app will run keyword search only (see README → Models)');

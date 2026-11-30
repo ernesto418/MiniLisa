@@ -5,7 +5,7 @@
 //     parse(file, ctx) → { title?, sections: [{ loc, text, atomic? }], deferred? } }
 //       file   the File (Blob) to read
 //       ctx    { path, ext, fallbackTitle }
-//       loc    where in the document the text is ("Página 3", "Diapositiva 2", "Hoja Costes")
+//       loc    where in the document the text is ("Page 3", "Slide 2", "Sheet Costs")
 //       atomic true = this section is one record and must never be merged with its neighbours
 //       deferred  { adapter, data }: the file is resolved later together with the other files of the
 //                 same adapter (see ./json.js). Used when records reference each other across files.
@@ -22,7 +22,7 @@ import { htmlToSections, mhtToSections } from './web.js';
 const bytes = async (f) => new Uint8Array(await f.arrayBuffer());
 
 const CONNECTORS = [
-  { id: 'text', label: 'Texto', extensions: ['txt', 'md', 'markdown', 'csv', 'log', 'tsv'], parse: async (f, c) => textToSections(decodeText(await bytes(f)), c.ext) },
+  { id: 'text', label: 'Text', extensions: ['txt', 'md', 'markdown', 'csv', 'log', 'tsv'], parse: async (f, c) => textToSections(decodeText(await bytes(f)), c.ext) },
   { id: 'html', label: 'Web', extensions: ['html', 'htm'], parse: async (f) => htmlToSections(decodeText(await bytes(f))) },
   { id: 'mht', label: 'Web (OneNote)', extensions: ['mht', 'mhtml'], parse: async (f) => mhtToSections(await bytes(f)) },
   { id: 'docx', label: 'Word', extensions: ['docx', 'docm'], parse: async (f) => docxToSections(await f.arrayBuffer()) },
@@ -53,7 +53,7 @@ const cleanSections = (sections) => (sections || []).map((s) => ({ loc: clean(s.
 async function parseFile(file, path) {
   const ext = extOf(path);
   const connector = BY_EXT[ext];
-  if (!connector) throw new Error('tipo de archivo no soportado');
+  if (!connector) throw new Error('unsupported file type');
   const fallbackTitle = baseName(path);
   const r = await connector.parse(file, { path, ext, fallbackTitle });
   let title = clean(r.title || '').replace(/^Microsoft (Word|PowerPoint|Excel) - /i, '');

@@ -1,7 +1,7 @@
 // File System Access helpers: permissions and recursive folder walk.
 import { SUPPORTED, extOf } from '../connectors/index.js';
 
-const INDEX_DIR = '_rag_indice';
+const INDEX_DIR = '_rag_index';
 
 // ---------- permissions ----------
 const hasPicker = () => typeof window.showDirectoryPicker === 'function';

@@ -1,9 +1,11 @@
-// Index persistence (_rag_indice/indice.json + vectores.bin) and where it lives for each notes folder.
+// Index persistence (_rag_index/index.json + vectors.bin) and where it lives for each notes folder.
 import { INDEX_DIR } from './fs.js';
 import { kvGet, kvSet } from './kv.js';
 
 // ---------- index persistence ----------
-// The index lives in <dir>/_rag_indice[/<sub>]. `sub` separates several notes folders sharing one index folder.
+const INDEX_FILE = 'index.json';
+const VECTORS_FILE = 'vectors.bin';
+// The index lives in <dir>/_rag_index[/<sub>]. `sub` separates several notes folders sharing one index folder.
 async function indexDirHandle(dir, sub, create) {
   let d = await dir.getDirectoryHandle(INDEX_DIR, { create });
   if (sub) d = await d.getDirectoryHandle(sub, { create });
@@ -37,4 +39,4 @@ async function setIndexPlace(notes, index) {
   await kvSet('indexFor', keep);
 }
 
-export { indexDirHandle, writeIndexFile, readIndexFile, getIndexPlace, setIndexPlace };
+export { INDEX_FILE, VECTORS_FILE, indexDirHandle, writeIndexFile, readIndexFile, getIndexPlace, setIndexPlace };

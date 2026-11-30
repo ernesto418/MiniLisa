@@ -9,7 +9,7 @@ const localName = (el) => el.localName || el.tagName.split(':').pop();
 async function docxToSections(buf) {
   const zip = await readZip(buf);
   const docXml = await zip.text('word/document.xml');
-  if (!docXml) throw new Error('documento Word sin contenido');
+  if (!docXml) throw new Error('Word document with no content');
   const doc = xml(docXml);
   let title = '';
   const core = await zip.text('docProps/core.xml');
@@ -64,7 +64,7 @@ async function pptxToSections(buf) {
     let text = textOf(xml(await zip.text(s)));
     const notes = await zip.text(`ppt/notesSlides/notesSlide${num(s)}.xml`);
     if (notes) { const nt = textOf(xml(notes)).replace(/^\d+$/m, '').trim(); if (nt) text += '\nNotas: ' + nt; }
-    sections.push({ loc: `Diapositiva ${num(s)}`, text });
+    sections.push({ loc: `Slide ${num(s)}`, text });
   }
   return { sections };
 }
@@ -99,7 +99,7 @@ async function xlsxToSections(buf) {
       }
       if (vals.length) lines.push(vals.join(' | '));
     }
-    sections.push({ loc: `Hoja ${sh.name}`, text: lines.join('\n') });
+    sections.push({ loc: `Sheet ${sh.name}`, text: lines.join('\n') });
   }
   return { sections };
 }

@@ -9,8 +9,8 @@ async def main():
     external = []
     async with async_playwright() as p:
         b, ctx, pg = await new_page(p, external)
-        await mount(pg, 'rag-notas', str(FX / 'notas'))
-        await mount(pg, 'rag-modelos', MODELS)
+        await mount(pg, 'rag-notas', str(FX / 'notes'))
+        await mount(pg, 'rag-models', MODELS)
 
         print('\n[keyword index, no models]')
         await pg.click('#btnPick')
@@ -21,7 +21,7 @@ async def main():
         check(len(ok) == 7, f'7 files read with text (got {len(ok)}: {sorted(ok)})')
         check('error' in files.get('Proyecto Alfa/roto.docx', {}), 'a broken .docx is reported as an error')
         writes = await pg.evaluate("() => Object.keys(window.__mock.writes)")
-        check('notas/_rag_indice/indice.json' in writes, 'index saved inside the notes folder (_rag_indice)')
+        check('notes/_rag_index/index.json' in writes, 'index saved inside the notes folder (_rag_index)')
 
         r = titles(await search(pg, 'proveedor retraso'));      check(r and r[0].startswith('Acta reunión'), 'Word: "proveedor retraso" → meeting minutes first')
         r = titles(await search(pg, 'coste'));                  check(any('Presupuesto' in x for x in r), 'infix: "coste" finds "sobrecoste"')
@@ -44,7 +44,7 @@ async def main():
                 check(len(ans) > 20 and cites > 0, f'AI answer with citations ({cites} citations)')
                 await pg.screenshot(path=str(SHOTS / 'notes_answer.png'))
         else:
-            print('  SKIP semantic/AI tests: no models in dist/modelos (see README → Models)')
+            print('  SKIP semantic/AI tests: no models in dist/models (see README → Models)')
 
         saved = await pg.evaluate("async () => { const o = {}; for (const [k, f] of Object.entries(window.__mock.writes)) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); o[k] = btoa(s); } return o; }")
         n_chunks = await pg.evaluate("() => window.__rag.engine.stats().chunks")
@@ -52,7 +52,7 @@ async def main():
 
         print('\n[reopen with saved index, incremental update]')
         b, ctx, pg = await new_page(p, external)
-        await mount(pg, 'rag-notas', str(FX / 'notas'))
+        await mount(pg, 'rag-notas', str(FX / 'notes'))
         for k, v in saved.items():
             await pg.evaluate("(a) => window.__addFile('rag-notas', a[0], a[1])", ['/'.join(k.split('/')[1:]), v])
         await pg.click('#btnPick'); await pg.wait_for_timeout(1500)
@@ -61,7 +61,7 @@ async def main():
         new = base64.b64encode('Nota nueva: Hidrotec confirma la entrega de las juntas de repuesto el 20 de marzo.'.encode()).decode()
         await pg.evaluate("(a) => window.__addFile('rag-notas', a[0], a[1])", ['Proyecto Alfa/nueva nota.txt', new])
         await pg.click('#btnUpdate'); await pg.wait_for_timeout(500); await wait_idle(pg)
-        r = titles(await search(pg, 'juntas de repuesto')); check(r and r[0].startswith('nueva nota'), 'a new file is indexed by "Actualizar índice"')
+        r = titles(await search(pg, 'juntas de repuesto')); check(r and r[0].startswith('nueva nota'), 'a new file is indexed by "Update index"')
         await b.close()
     check(not external, f'no network requests (got {external[:3]})')
 

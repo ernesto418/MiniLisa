@@ -71,7 +71,7 @@ src/
     loader.js             loads the engines on demand
   storage/
     fs.js                 permissions and folder walking (File System Access API)
-    index-store.js        on-disk index (_rag_indice/) and where it lives for each folder
+    index-store.js        on-disk index (_rag_index/) and where it lives for each folder
     models.js             locates the model and engine files
     kv.js                 IndexedDB: remembered folders and settings
   settings/
@@ -79,7 +79,7 @@ src/
   ui/                     user interface
     template.html style.css
     results.js answer.js status.js highlight.js models-report.js dom.js
-build/build.mjs           generates dist/ (one HTML file with everything inlined + modelos/ folder)
+build/build.mjs           generates dist/ (one HTML file with everything inlined + models/ folder)
 scripts/verify-models.mjs checks the models in models/
 tests/                    end-to-end tests in headless Chromium
 docs/                     architecture, engine API and connector guide
@@ -115,13 +115,13 @@ This generates:
 ```
 dist/
   RAG-Notas.html          the app (≈2.5 MB): JS, CSS and the PDF reader inlined
-  modelos/
+  models/
     runtime/              WebAssembly engines (copied from node_modules)
-    busqueda/             semantic search model (if present in models/)
-    ia/                   language model (if present in models/)
+    search/               semantic search model (if present in models/)
+    ai/                   language model (if present in models/)
 ```
 
-To distribute the app, zip the `dist/` folder and hand it over. The user unzips it, opens `RAG-Notas.html` and, when the app asks for it, picks the `modelos` folder.
+To distribute the app, zip the `dist/` folder and hand it over. The user unzips it, opens `RAG-Notas.html` and, when the app asks for it, picks the `models` folder.
 
 If `models/` is empty, the app still works with keyword search. Semantic search and the AI are disabled, and the app says so.
 
@@ -139,13 +139,13 @@ The models are **not in the repository** because of their size (the AI one is 39
 
 ```
 models/
-  busqueda/                   (search)
+  search/
     model_quantized.onnx      ≈118 MB
     tokenizer.json            ≈17 MB
     tokenizer_config.json
     config.json
     special_tokens_map.json
-  ia/                         (AI)
+  ai/
     Qwen3-0.6B-Q4_K_M.gguf    ≈397 MB   (optional: only for AI answers)
 ```
 
@@ -161,7 +161,7 @@ npm run verify-models
 
 The script tells you whether each file is **the same version the tests were run with** (it checks its SHA-256). The test files were not downloaded directly from Hugging Face, but from copies published on npm. So a file downloaded from the sources above may have a different checksum and still be valid; in that case, run the tests.
 
-Any other `.gguf` model can be used (for example Qwen3-1.7B, more capable and slower): just copy it into `modelos/ia` and select it in Settings.
+Any other `.gguf` model can be used (for example Qwen3-1.7B, more capable and slower): just copy it into `models/ai` and select it in Settings.
 
 ## Using the search engine in another app
 
@@ -205,7 +205,7 @@ See [`tests/README.md`](tests/README.md).
 - **OneNote `.one` format:** not read. Sections must be exported to Word, PDF or `.mht`.
 - **Scanned PDFs and text in images:** not recognized (there is no OCR).
 - **Permissions after restarting:** the browser asks for the folder permission again in every session.
-- **Interface language:** Spanish only.
+- **Interface language:** English only.
 - **The AI:** it is small and can make mistakes. Always check the cited sources.
 
 ## License

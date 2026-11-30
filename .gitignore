@@ -1,7 +1,7 @@
 node_modules/
 dist/
-models/busqueda/*
-models/ia/*
+models/search/*
+models/ai/*
 tests/.work/
 __pycache__/
 *.log

@@ -6,15 +6,15 @@ import path from 'path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const EXPECTED = {
-  'busqueda/model_quantized.onnx': 'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193',
-  'ia/Qwen3-0.6B-Q4_K_M.gguf': 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a',
+  'search/model_quantized.onnx': 'f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193',
+  'ai/Qwen3-0.6B-Q4_K_M.gguf': 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a',
 };
-const REQUIRED = ['busqueda/model_quantized.onnx', 'busqueda/tokenizer.json', 'busqueda/tokenizer_config.json', 'busqueda/config.json'];
+const REQUIRED = ['search/model_quantized.onnx', 'search/tokenizer.json', 'search/tokenizer_config.json', 'search/config.json'];
 
 let bad = 0;
 for (const rel of new Set([...REQUIRED, ...Object.keys(EXPECTED)])) {
   const p = path.join(root, 'models', rel);
-  if (!fs.existsSync(p)) { console.log(`✗ ${rel}: missing${rel.startsWith('ia/') ? ' (optional: only needed for AI answers)' : ''}`); if (!rel.startsWith('ia/')) bad++; continue; }
+  if (!fs.existsSync(p)) { console.log(`✗ ${rel}: missing${rel.startsWith('ai/') ? ' (optional: only needed for AI answers)' : ''}`); if (!rel.startsWith('ai/')) bad++; continue; }
   if (!EXPECTED[rel]) { console.log(`✓ ${rel}`); continue; }
   const h = crypto.createHash('sha256');
   await new Promise((res, rej) => fs.createReadStream(p).on('data', (d) => h.update(d)).on('end', res).on('error', rej));

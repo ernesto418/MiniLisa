@@ -20,7 +20,7 @@ Variables:
 - `CHROME_PATH`: the browser to use (by default, `google-chrome` or `chromium` if installed; otherwise, Playwright's Chromium).
 - `RAG_TEST_AI=0`: skips the AI test, which takes about a minute.
 
-If `dist/modelos` has no models, the semantic and AI tests are skipped and say so.
+If `dist/models` has no models, the semantic and AI tests are skipped and say so.
 
 ## What they do not cover
 

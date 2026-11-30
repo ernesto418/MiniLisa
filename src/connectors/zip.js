@@ -9,7 +9,7 @@ async function readZip(buf) {
   for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
     if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
-  if (eocd < 0) throw new Error('no es un archivo ZIP válido');
+  if (eocd < 0) throw new Error('not a valid ZIP file');
   const count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);
   const entries = new Map();
@@ -41,7 +41,7 @@ async function readZip(buf) {
       const start = e.local + 30 + lnameLen + lextraLen;
       const data = u8.subarray(start, start + e.csize);
       if (e.method === 0) return data;
-      if (e.method !== 8) throw new Error('compresión ZIP no soportada');
+      if (e.method !== 8) throw new Error('unsupported ZIP compression');
       const ds = new DecompressionStream('deflate-raw');
       const out = new Blob([data]).stream().pipeThrough(ds);
       return new Uint8Array(await new Response(out).arrayBuffer());

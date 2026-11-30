@@ -1,6 +1,6 @@
 # Third-party components
 
-## Included in `dist/RAG-Notas.html` and `dist/modelos/runtime/`
+## Included in `dist/RAG-Notas.html` and `dist/models/runtime/`
 
 | Component | Used for | License |
 |---|---|---|

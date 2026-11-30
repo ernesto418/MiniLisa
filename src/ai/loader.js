@@ -9,7 +9,7 @@ function loadEmbedder() {
   S.embLoading ||= (async () => {
     renderStatus();
     try { await S.emb.load(S.models); return true; }
-    catch (e) { console.error(e); toast('No se pudo cargar el modelo de búsqueda por significado: ' + e.message, 'error'); return false; }
+    catch (e) { console.error(e); toast('Could not load the meaning-based search model: ' + e.message, 'error'); return false; }
     finally { S.embLoading = null; renderStatus(); }
   })();
   return S.embLoading;
@@ -26,7 +26,7 @@ function loadLLM() {
   S.llmLoading ||= (async () => {
     renderStatus();
     try { await S.llm.load(pickGguf(), S.models.llmWasm, { gpu: S.settings.gpu }); return true; }
-    catch (e) { console.error(e); toast('No se pudo cargar la IA: ' + (e.message || e), 'error'); return false; }
+    catch (e) { console.error(e); toast('Could not load the AI: ' + (e.message || e), 'error'); return false; }
     finally { S.llmLoading = null; renderStatus(); }
   })();
   return S.llmLoading;

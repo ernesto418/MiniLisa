@@ -9,8 +9,8 @@ import { chunkSections } from '../chunking/chunker.js';
 const INDEX_VERSION = 2;
 
 // Default RAG instruction. It asks the model to answer in the language of the question.
-const DEFAULT_SYSTEM_PROMPT = 'Eres un asistente que responde preguntas usando SOLO los fragmentos de notas que te da el usuario. Reglas: 1) Responde en el mismo idioma de la pregunta. 2) Sé breve y concreto: unas pocas frases o una lista corta. 3) Después de cada dato indica la fuente con su número entre corchetes, por ejemplo [1] o [2]. 4) Si los fragmentos no contienen la respuesta, dilo claramente y no inventes nada.';
-const DEFAULT_USER_PROMPT = (context, question) => `Fragmentos de mis notas:\n\n${context}\n\nPregunta: ${question}`;
+const DEFAULT_SYSTEM_PROMPT = 'You are an assistant that answers questions using ONLY the note fragments the user gives you. Rules: 1) Answer in the same language as the question. 2) Be brief and specific: a few sentences or a short list. 3) After each fact, give its source number in square brackets, for example [1] or [2]. 4) If the fragments do not contain the answer, say so clearly and do not make anything up.';
+const DEFAULT_USER_PROMPT = (context, question) => `Fragments from my notes:\n\n${context}\n\nQuestion: ${question}`;
 
 const clean = (s) => String(s ?? '').replace(/ /g, ' ').replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 

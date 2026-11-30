@@ -20,7 +20,7 @@ async function readFiles(files, { maxBytes = Infinity, signal, onProgress } = {}
     await onProgress?.({ done, total: files.length, id });
     const doc = { id, title: '', sections: [], meta: f.meta };
     try {
-      if (f.file.size > maxBytes) throw new Error(`archivo demasiado grande (más de ${Math.round(maxBytes / 1048576)} MB)`);
+      if (f.file.size > maxBytes) throw new Error(`file too large (over ${Math.round(maxBytes / 1048576)} MB)`);
       const { title, sections, deferred: later } = await parseFile(f.file, name);
       doc.title = title; doc.sections = sections;
       if (later) { doc.kind = later.adapter; deferred.push({ path: id, deferred: later, doc }); }

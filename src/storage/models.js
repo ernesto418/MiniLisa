@@ -8,9 +8,9 @@ const WANT = {
 };
 
 const MODEL_LABELS = {
-  onnx: 'Modelo de búsqueda (model_quantized.onnx)', tokenizer: 'Tokenizador (tokenizer.json)', tokenizerConfig: 'Config. tokenizador (tokenizer_config.json)',
-  config: 'Config. modelo (config.json)', ortWasm: 'Motor de búsqueda (ort-wasm-simd-threaded.asyncify.wasm)', ortMjs: 'Motor de búsqueda (ort-wasm-simd-threaded.asyncify.mjs)',
-  llmWasm: 'Motor de IA (wllama.wasm)', gguf: 'Modelo de IA (archivo .gguf)',
+  onnx: 'Search model (model_quantized.onnx)', tokenizer: 'Tokenizer (tokenizer.json)', tokenizerConfig: 'Tokenizer config (tokenizer_config.json)',
+  config: 'Model config (config.json)', ortWasm: 'Search engine (ort-wasm-simd-threaded.asyncify.wasm)', ortMjs: 'Search engine (ort-wasm-simd-threaded.asyncify.mjs)',
+  llmWasm: 'AI engine (wllama.wasm)', gguf: 'AI model (.gguf file)',
 };
 
 const EMBED_KEYS = ['onnx', 'tokenizer', 'tokenizerConfig', 'config', 'ortWasm', 'ortMjs'];
@@ -37,12 +37,12 @@ async function findModels(dir) {
   for (const [k, h] of Object.entries(found)) {
     if (k === 'gguf') {
       for (let i = 0; i < h.length; i++) {
-        try { const f = await h[i].getFile(); if (f.size < 1e6) { files.errors['gguf:' + ggufPaths[i]] = `demasiado pequeño (${f.size} bytes): ¿copia incompleta?`; continue; } files.gguf.push(f); files.ggufPaths.push(ggufPaths[i]); }
-        catch (e) { files.errors['gguf:' + ggufPaths[i]] = 'no se puede leer: ' + (e.message || e.name); }
+        try { const f = await h[i].getFile(); if (f.size < 1e6) { files.errors['gguf:' + ggufPaths[i]] = `too small (${f.size} bytes): incomplete copy?`; continue; } files.gguf.push(f); files.ggufPaths.push(ggufPaths[i]); }
+        catch (e) { files.errors['gguf:' + ggufPaths[i]] = 'cannot be read: ' + (e.message || e.name); }
       }
     } else {
       try { files[k] = await h.getFile(); files.sizes[k] = files[k].size; }
-      catch (e) { files.errors[k] = 'no se puede leer: ' + (e.message || e.name); }
+      catch (e) { files.errors[k] = 'cannot be read: ' + (e.message || e.name); }
     }
   }
   files.gguf.sort((a, b) => a.size - b.size);
@@ -53,7 +53,7 @@ async function findModels(dir) {
 
 function missingList(m, keys) {
   const miss = keys.filter((k) => (k === 'gguf' ? !m.gguf.length : !m[k])).map((k) => MODEL_LABELS[k]);
-  return miss.join(', ') || 'nada';
+  return miss.join(', ') || 'nothing';
 }
 
 export { WANT, MODEL_LABELS, EMBED_KEYS, CHAT_KEYS, findModels, missingList };

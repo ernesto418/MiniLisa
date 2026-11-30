@@ -14,9 +14,9 @@ async def main():
 
         print('\n[keyword index, no models]')
         await pg.click('#btnPick')
-        await pg.wait_for_function("() => window.__rag.idx.chunks.length > 0 && !window.__rag.busy", polling=300, timeout=120000)
+        await pg.wait_for_function("() => window.__rag.engine.stats().chunks > 0 && !window.__rag.busy", polling=300, timeout=120000)
         check(not await pg.is_visible('#dlgIndex'), 'a normal folder does not ask where to store the index')
-        files = await pg.evaluate("() => window.__rag.idx.files")
+        files = await pg.evaluate("() => Object.fromEntries(window.__rag.engine.documents().map((d) => [d.id, d]))")
         ok = [k for k, v in files.items() if not v.get('error') and v.get('n')]
         check(len(ok) == 7, f'7 files read with text (got {len(ok)}: {sorted(ok)})')
         check('error' in files.get('Proyecto Alfa/roto.docx', {}), 'a broken .docx is reported as an error')
@@ -33,7 +33,7 @@ async def main():
         if has_models():
             print('\n[semantic search]')
             await pg.click('#btnSettings'); await pg.click('#setChangeModels')
-            await pg.wait_for_function("() => window.__rag.emb.ready && !window.__rag.busy && window.__rag.idx.has.every(h => h)", timeout=600000, polling=500)
+            await pg.wait_for_function("() => window.__rag.emb.ready && !window.__rag.busy && !window.__rag.engine.stats().pendingVectors", timeout=600000, polling=500)
             await pg.click('#btnCloseSettings')
             r = titles(await search(pg, '¿por qué llegó tarde el material?')); check(r and r[0].startswith('Acta reunión'), 'semantic: question with other words finds the minutes')
             r = titles(await search(pg, 'Wer muss die Mehrkosten freigeben?')); check(r and r[0].startswith('Besprechung'), 'semantic: German question')
@@ -47,7 +47,7 @@ async def main():
             print('  SKIP semantic/AI tests: no models in dist/modelos (see README → Models)')
 
         saved = await pg.evaluate("async () => { const o = {}; for (const [k, f] of Object.entries(window.__mock.writes)) { const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); o[k] = btoa(s); } return o; }")
-        n_chunks = await pg.evaluate("() => window.__rag.idx.chunks.length")
+        n_chunks = await pg.evaluate("() => window.__rag.engine.stats().chunks")
         await b.close()
 
         print('\n[reopen with saved index, incremental update]')
@@ -56,7 +56,7 @@ async def main():
         for k, v in saved.items():
             await pg.evaluate("(a) => window.__addFile('rag-notas', a[0], a[1])", ['/'.join(k.split('/')[1:]), v])
         await pg.click('#btnPick'); await pg.wait_for_timeout(1500)
-        check(await pg.evaluate("() => window.__rag.idx.chunks.length") == n_chunks, 'saved index is loaded, nothing re-read')
+        check(await pg.evaluate("() => window.__rag.engine.stats().chunks") == n_chunks, 'saved index is loaded, nothing re-read')
         check(await pg.is_hidden('#banner'), 'no "files changed" banner when nothing changed')
         new = base64.b64encode('Nota nueva: Hidrotec confirma la entrega de las juntas de repuesto el 20 de marzo.'.encode()).decode()
         await pg.evaluate("(a) => window.__addFile('rag-notas', a[0], a[1])", ['Proyecto Alfa/nueva nota.txt', new])

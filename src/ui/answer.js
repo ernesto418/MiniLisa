@@ -1,6 +1,6 @@
-// RAG answer: sends the best fragments to the local model and renders the answer with citations.
+// RAG answer: engine.ask() with the current results, rendered with clickable citations.
 import { loadLLM } from '../ai/loader.js';
-import { S, titleOf } from '../core/state.js';
+import { S } from '../core/state.js';
 import { CHAT_KEYS, missingList } from '../storage/models.js';
 import { $, fmtTime } from './dom.js';
 import { esc } from './highlight.js';
@@ -18,7 +18,7 @@ function renderAnswer(text, done) {
 async function askAI(q) {
   const box = $('#answer'); box.hidden = false;
   const status = $('#ansStatus');
-  if (S.abort) S.abort.abort();
+  if (S.abortAnswer) S.abortAnswer.abort();
   if (!S.models?.canChat) {
     const m = S.models;
     $('#ansBody').innerHTML = !m
@@ -29,7 +29,7 @@ async function askAI(q) {
   const sources = S.results.slice(0, S.settings.k);
   if (!sources.length) { $('#ansBody').textContent = 'No encontré fragmentos relacionados en tus notas, así que no hay nada que resumir.'; status.textContent = ''; return; }
   $('#btnStop').hidden = false;
-  const ctrl = new AbortController(); S.abort = ctrl;
+  const ctrl = new AbortController(); S.abortAnswer = ctrl;
   try {
     if (!S.llm.ready) {
       status.textContent = 'Cargando la IA (solo la primera vez, puede tardar un poco)…';
@@ -37,15 +37,10 @@ async function askAI(q) {
       if (!(await loadLLM())) { $('#ansBody').textContent = 'No se pudo cargar la IA.'; return; }
       if (ctrl.signal.aborted) return;
     }
-    const ctx = sources.map((r, n) => { const c = S.idx.chunks[r.i]; const t = titleOf(c) || c.p; return `[${n + 1}] ${t}${c.l ? ' — ' + c.l : ''}\n${c.x.slice(0, 800)}`; }).join('\n\n');
-    const messages = [
-      { role: 'system', content: 'Eres un asistente que responde preguntas usando SOLO los fragmentos de notas que te da el usuario. Reglas: 1) Responde en el mismo idioma de la pregunta. 2) Sé breve y concreto: unas pocas frases o una lista corta. 3) Después de cada dato indica la fuente con su número entre corchetes, por ejemplo [1] o [2]. 4) Si los fragmentos no contienen la respuesta, dilo claramente y no inventes nada.' },
-      { role: 'user', content: `Fragmentos de mis notas:\n\n${ctx}\n\nPregunta: ${q}` },
-    ];
     status.textContent = 'Leyendo las fuentes…';
     const t0 = performance.now(); let first = 0;
-    const text = await S.llm.chat(messages, {
-      signal: ctrl.signal,
+    const { text } = await S.engine.ask(q, {
+      llm: S.llm, hits: sources, k: sources.length, signal: ctrl.signal,
       onProgress: (p) => { if (p.total) status.textContent = `Leyendo las fuentes… ${Math.round(100 * p.processed / p.total)} %`; },
       onText: (t) => { if (!first) { first = performance.now(); status.textContent = 'Escribiendo…'; } renderAnswer(t, false); },
     });
@@ -54,7 +49,7 @@ async function askAI(q) {
   } catch (e) {
     if (ctrl.signal.aborted || e.name === 'AbortError') { status.textContent = 'Detenida.'; renderAnswer($('#ansBody').textContent || '', true); }
     else { console.error(e); status.textContent = ''; $('#ansBody').textContent = 'Error de la IA: ' + (e.message || e); }
-  } finally { if (S.abort === ctrl) S.abort = null; $('#btnStop').hidden = true; }
+  } finally { if (S.abortAnswer === ctrl) S.abortAnswer = null; $('#btnStop').hidden = true; }
 }
 
 export { renderAnswer, askAI };

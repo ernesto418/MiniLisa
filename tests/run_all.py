@@ -4,6 +4,9 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 subprocess.run([sys.executable, str(here / 'make_fixtures.py')], check=True)
 bad = []
+# the engine on its own, in Node: no browser, no interface
+print('\n========== test_engine.mjs ==========', flush=True)
+if subprocess.run(['node', str(here / 'test_engine.mjs')], cwd=here).returncode: bad.append('test_engine.mjs')
 for t in ['test_notes.py', 'test_shared.py']:
     print(f'\n========== {t} ==========', flush=True)
     if subprocess.run([sys.executable, '-u', str(here / t)], cwd=here).returncode: bad.append(t)

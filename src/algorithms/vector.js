@@ -1,12 +1,15 @@
 // Vector (semantic) search: exact cosine similarity over all stored vectors.
 
 // ---------------- vectors ----------------
-function vectorSearch(q, vecs, has, dims, allowed, topK = 60) {
-  const n = has.length; const scores = [];
-  for (let i = 0; i < n; i++) {
-    if (!has[i] || (allowed && !allowed[i])) continue;
-    let s = 0; const o = i * dims;
-    for (let d = 0; d < dims; d++) s += q[d] * vecs[o + d];
+// q: normalised query vector; vectors[i]: normalised Float32Array or null (not computed yet).
+// allowed: optional Uint8Array mask (1 = chunk may be returned). Returns [[index, similarity], …], best first.
+function vectorSearch(q, vectors, allowed = null, topK = 60) {
+  const scores = []; const dims = q.length;
+  for (let i = 0; i < vectors.length; i++) {
+    const v = vectors[i];
+    if (!v || (allowed && !allowed[i])) continue;
+    let s = 0;
+    for (let d = 0; d < dims; d++) s += q[d] * v[d];
     scores.push([i, s]);
   }
   scores.sort((a, b) => b[1] - a[1]);

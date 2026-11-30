@@ -1,6 +1,6 @@
 # Connectors and adapters
 
-The connector is the **only part of the search engine that knows about file formats**. Everything else (chunking, indexes, search, AI, interface) always receives the same format and does not know where the text came from. To reuse the search engine in another project, writing a connector or an adapter is usually enough.
+The connector is the **only part of the search engine that knows about file formats**. Apps using the engine reach the connectors through `readFiles()` (see [ENGINE.md](ENGINE.md)). Everything else (chunking, indexes, search, AI, interface) always receives the same format and does not know where the text came from. To reuse the search engine in another project, writing a connector or an adapter is usually enough.
 
 ```
  file ──► CONNECTOR ──► { title, sections: [{ loc, text, atomic }] } ──► chunking ──► indexes

@@ -3,7 +3,11 @@ import { env, AutoTokenizer, AutoModel } from '@huggingface/transformers';
 
 // ---------------- embeddings (multilingual-e5-small, ONNX, CPU/wasm) ----------------
 class Embedder {
-  constructor() { this.ready = false; this.dims = 384; this.id = 'multilingual-e5-small'; }
+  constructor() {
+    this.ready = false; this.dims = 384; this.id = 'multilingual-e5-small';
+    // e5 models expect these prefixes; the engine adds them (see src/engine/engine.js)
+    this.queryPrefix = 'query: '; this.passagePrefix = 'passage: ';
+  }
 
   async load(m) {
     // m: { onnx: File, tokenizer: File, tokenizerConfig: File, config: File, specialTokens?: File, ortWasm: File, ortMjs: File }
@@ -33,7 +37,7 @@ class Embedder {
     this.ready = true;
   }
 
-  // texts already include the "query: " / "passage: " prefix
+  // texts → normalised vectors (texts already include the queryPrefix / passagePrefix)
   async embed(texts) {
     const inp = this.tok(texts, { padding: true, truncation: true, max_length: 512 });
     const out = await this.model(inp);

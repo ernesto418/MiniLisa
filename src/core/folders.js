@@ -1,8 +1,7 @@
 // Folder flows: choosing the notes folder, where the index is stored, and the models folder.
 import { loadEmbedder } from '../ai/loader.js';
-import { KeywordIndex } from '../algorithms/bm25.js';
 import { checkChanges, loadIndex, saveIndex, updateIndex } from './indexer.js';
-import { S, emptyIndex, missingVectors } from './state.js';
+import { S, resetIndex } from './state.js';
 import { renderSettings } from '../settings/settings.js';
 import { looksShared, permission } from '../storage/fs.js';
 import { getIndexPlace, setIndexPlace } from '../storage/index-store.js';
@@ -63,11 +62,11 @@ async function openNotes(h, ask, fresh = false) {
   if (!(await resolveIndexPlace(h, ask))) return false;
   S.dir = h; await kvSet('notesDir', h);
   $('#setup').hidden = true;
-  S.idx = emptyIndex(); S.kw = new KeywordIndex(); S.results = []; renderResults();
+  resetIndex(); S.results = []; renderResults();
   await loadIndex();
   await connectModels(null, ask);
   renderStatus(); fillFilters();
-  if (!S.idx.chunks.length) { await updateIndex(); }
+  if (!S.engine.stats().chunks) { await updateIndex(); }
   else checkChanges();
   if (fresh) $('#q').focus();
   return true;
@@ -111,7 +110,7 @@ async function connectModels(h, ask, explicit = false) {
     if (h) await kvSet('modelsDir', h);
     if (explicit && (m.canEmbed || m.canChat)) toast(`Carpeta de modelos «${dir.name}» conectada` + (m.canEmbed ? ' · búsqueda por significado' : '') + (m.canChat ? ' · IA' : ''));
     renderSettings(); renderStatus();
-    if (m.canEmbed && !S.emb.ready && !S.embLoading) loadEmbedder().then(() => { if (!S.busy && missingVectors()) updateIndex({ embedOnly: true }); });
+    if (m.canEmbed && !S.emb.ready && !S.embLoading) loadEmbedder().then(() => { if (!S.busy && S.engine.stats().pendingVectors) updateIndex({ embedOnly: true }); });
   } catch (e) { toast('Error leyendo la carpeta de modelos: ' + e.message, 'error'); }
 }
 

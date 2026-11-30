@@ -24,10 +24,10 @@ async function init() {
   $('#btnPickModels').onclick = chooseModelsFolder;
   $('#btnUpdate').onclick = () => updateIndex();
   $('#btnBannerUpdate').onclick = () => updateIndex();
-  $('#btnCancel').onclick = () => { S.cancel = true; $('#progText').textContent = 'Deteniendo…'; };
+  $('#btnCancel').onclick = () => { S.abort?.abort(); $('#progText').textContent = 'Deteniendo…'; };
   $('#btnSettings').onclick = () => { renderSettings(); $('#dlgSettings').showModal(); };
   $('#btnCloseSettings').onclick = () => $('#dlgSettings').close();
-  $('#btnStop').onclick = () => S.abort?.abort();
+  $('#btnStop').onclick = () => S.abortAnswer?.abort();
   $('#qform').onsubmit = (e) => { e.preventDefault(); runSearch(); };
   $('#optInfix').onchange = (e) => { S.settings.infix = e.target.checked; saveSettings(); runSearch(false); };
   $('#fFolder').onchange = () => runSearch(false);

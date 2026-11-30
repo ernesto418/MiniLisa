@@ -5,11 +5,18 @@
   "license": "MIT",
   "description": "Buscador y RAG local para carpetas de notas: una sola página HTML que funciona sin conexión.",
   "type": "module",
+  "exports": {
+    "./engine": "./src/engine/index.js",
+    "./engine/files": "./src/engine/files.js",
+    "./engine/embedder": "./src/ai/embedder.js",
+    "./engine/llm": "./src/ai/llm.js"
+  },
   "scripts": {
     "build": "node build/build.mjs",
     "verify-models": "node scripts/verify-models.mjs",
     "lint": "eslint \"src/**/*.js\"",
-    "test": "python3 tests/run_all.py"
+    "test": "python3 tests/run_all.py",
+    "test:engine": "node tests/test_engine.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

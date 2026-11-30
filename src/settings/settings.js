@@ -27,17 +27,17 @@ function renderSettings() {
   $('#setGpu').checked = S.settings.gpu;
   $('#setMax').value = S.settings.maxMB;
   $('#gpuNote').textContent = navigator.gpu ? '' : ' (este navegador no tiene WebGPU)';
-  const files = Object.entries(S.idx.files);
-  const bad = files.filter(([, f]) => f.error || f.note);
-  $('#setUpdated').textContent = fmtDate(S.idx.updated);
+  const note = (d) => d.error || (d.n ? '' : d.kind ? 'sin registros' : 'sin texto (¿imagen o escaneado?)');
+  const bad = S.engine.documents().filter(note);
+  $('#setUpdated').textContent = fmtDate(S.updated);
   $('#setIndex').innerHTML = !S.dir ? '—' : S.idxDir && S.idxDir !== S.dir
     ? `En otra carpeta: <b>«${esc(S.idxDir.name)}»</b> (subcarpeta <code>${INDEX_DIR}/${esc(S.idxSub)}</code>). La carpeta de notas solo se lee.`
     : `Dentro de la carpeta de notas (subcarpeta <code>${INDEX_DIR}</code>).`;
   $('#setIndexInside').hidden = !(S.idxDir && S.idxDir !== S.dir);
-  const sk = S.idx.skipped || []; const skN = S.idx.skippedCount ?? sk.length;
+  const sk = S.skipped || []; const skN = S.skippedCount || 0;
   const byExt = {}; for (const p of sk) { const e = extOf(p) || '(sin extensión)'; byExt[e] = (byExt[e] || 0) + 1; }
   $('#setSkipped').innerHTML = !skN ? 'Ninguno.' : `<details><summary>${fmtN(skN)} archivo(s) que no se leen: ${Object.entries(byExt).sort((a, b) => b[1] - a[1]).map(([e, n]) => `${esc(e)} (${n})`).join(', ')}</summary><ul>${sk.slice(0, 300).map((p) => `<li>${esc(p)}</li>`).join('')}${skN > 300 ? '<li>…</li>' : ''}</ul></details>`;
-  $('#setErrors').innerHTML = bad.length ? `<details><summary>${bad.length} archivo(s) sin texto o con errores</summary><ul>${bad.map(([p, f]) => `<li><b>${esc(p)}</b>: ${esc(f.error || f.note)}</li>`).join('')}</ul></details>` : 'Ninguno.';
+  $('#setErrors').innerHTML = bad.length ? `<details><summary>${bad.length} archivo(s) sin texto o con errores</summary><ul>${bad.map((d) => `<li><b>${esc(d.id)}</b>: ${esc(note(d))}</li>`).join('')}</ul></details>` : 'Ninguno.';
 }
 
 function bindSettings() {

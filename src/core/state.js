@@ -1,26 +1,21 @@
-// Shared application state: the open folders, the index in memory, the loaded engines and the settings.
+// Shared application state: the open folders, the search engine, the loaded models and the settings.
+// The index itself lives in the engine (src/engine/): this app is one client of its API.
 import { Embedder } from '../ai/embedder.js';
 import { LocalLLM } from '../ai/llm.js';
-import { KeywordIndex } from '../algorithms/bm25.js';
-
-const DIMS = 384;
+import { createEngine } from '../engine/engine.js';
 
 const MAX_FILE_MB_DEFAULT = 60;
 
 const S = {
   dir: null, idxDir: null, idxSub: '', modelsDir: null, models: null,
-  idx: emptyIndex(), kw: new KeywordIndex(),
+  engine: null, updated: null, skipped: [], skippedCount: 0,
   emb: new Embedder(), embLoading: null, llm: new LocalLLM(), llmLoading: null,
   settings: { k: 4, gpu: false, infix: true, maxMB: MAX_FILE_MB_DEFAULT, gguf: '' },
-  mode: 'search', busy: false, cancel: false, results: [], resVariants: new Set(), selected: -1, abort: null,
+  mode: 'search', busy: false, abort: null, results: [], resVariants: new Set(), selected: -1, abortAnswer: null,
 };
+S.engine = createEngine({ embedder: S.emb });
 
-function emptyIndex() {
-  return { version: 1, embedModel: null, dims: DIMS, updated: null, files: {}, skipped: [], chunks: [], vecs: new Float32Array(0), has: new Uint8Array(0) };
-}
+// forget the index in memory (the engine keeps the embedder)
+function resetIndex() { S.engine.clear(); S.updated = null; S.skipped = []; S.skippedCount = 0; }
 
-const titleOf = (c) => S.idx.files[c.p]?.title || '';
-
-const missingVectors = () => S.idx.chunks.length - S.idx.has.reduce((a, b) => a + b, 0);
-
-export { DIMS, MAX_FILE_MB_DEFAULT, S, emptyIndex, titleOf, missingVectors };
+export { MAX_FILE_MB_DEFAULT, S, resetIndex };

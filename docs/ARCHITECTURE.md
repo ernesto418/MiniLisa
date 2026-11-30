@@ -30,7 +30,7 @@ Using both together is called **hybrid search**.
   storage/index-store.js  _rag_indice/indice.json + vectores.bin
 ```
 
-Orchestration lives in `core/indexer.js` (indexing) and `ui/results.js` (searching).
+Everything after the connectors is done by the **engine** (`src/engine/engine.js`), which has no user interface: documents in, search results and answers out. The app's interface only calls its API (`ui/results.js`, `ui/answer.js`), and `core/indexer.js` decides which files to read. Other apps can use the same engine: see [ENGINE.md](ENGINE.md).
 
 ## 1. Connectors: `src/connectors/`
 
@@ -125,7 +125,7 @@ Custom addition: semantic results more than 0.08 below the best one are dropped.
 
 **No re-ranking is used** (a second model, a *cross-encoder*, that reorders the top results): it is more accurate but too slow on a laptop without a graphics card.
 
-## 8. RAG: `src/ui/answer.js` + `src/ai/llm.js`
+## 8. RAG: `src/engine/engine.js` (`ask`) + `src/ai/llm.js`
 
 **RAG** (*Retrieval-Augmented Generation*) = search engine + AI that writes the answer:
 1. The **4 best fragments** (configurable in Settings), numbered and trimmed to 800 characters.
@@ -135,15 +135,15 @@ Custom addition: semantic results more than 0.08 below the best one are dropped.
 
 The quality of the answer depends mostly on steps 1 to 7: if the search does not find the right fragment, the AI cannot use it.
 
-## 9. Persistence and updates: `src/core/indexer.js`, `src/storage/`
+## 9. Persistence and updates: `src/engine/engine.js` (`export`/`import`), `src/core/indexer.js`, `src/storage/`
 
-- Index in `_rag_indice/indice.json` (files, fragments and metadata) and `_rag_indice/vectores.bin` (Float32, 384 per fragment).
+- Index in `_rag_indice/indice.json` (documents, fragments and metadata) and `_rag_indice/vectores.bin` (Float32, 384 per fragment), as produced by `engine.export()`.
 - It is saved **inside the notes folder** or, if it is a shared folder, **in another folder**: in that case, the notes folder is only read.
 - **Incremental update**: the size and modification date of each file are compared with the saved ones.
   - Unchanged files keep their fragments and vectors.
-  - Modified files are read again; deleted ones are removed.
+  - Modified files are read again (`addDocuments` replaces them); deleted ones are removed (`removeDocuments`).
   - With `crossFile` connectors (JSON), if one file changes, all files of that type are read again, so that references between files stay correct.
-- The keyword index is **not saved**: it is rebuilt in memory on opening, because that is fast. The vectors are saved, because computing them is the slow part.
+- The keyword index is **not saved**: the engine rebuilds it in memory when needed, because that is fast. The vectors are saved, because computing them is the slow part.
 
 ## 10. Running offline
 

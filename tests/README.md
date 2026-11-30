@@ -5,12 +5,13 @@ These are end-to-end tests: they open `dist/RAG-Notas.html` from `file://` in he
 ```bash
 pip install -r tests/requirements.txt   # Playwright + libraries to generate the test data
 npm run build
-npm test                                # = python3 tests/run_all.py
+npm test                                # = python3 tests/run_all.py (engine test + browser tests)
 ```
 
 | File | What it is |
 |---|---|
 | `make_fixtures.py` | generates the (made-up) test data in `tests/.work/fixtures/` |
+| `test_engine.mjs` | the engine on its own in Node (no browser, no interface): documents, keyword search, filters, replace/remove, semantic search with a fake model, export/import, RAG with a fake model |
 | `harness.py` | starts the browser, simulates the folder picker and provides helpers |
 | `test_notes.py` | regular folder: every connector, keyword and semantic search, AI with citations, saved index, incremental update, no network requests |
 | `test_shared.py` | shared folder: index stored in another folder without writing anything to the shared one, other apps' internal files ignored, generic JSON (one result per record), broken JSON reported, unsupported files listed |

@@ -5,11 +5,12 @@ import { $, fmtN } from './dom.js';
 function setChip(id, text, state) { const el = $(id); el.textContent = text; el.dataset.state = state || ''; }
 
 function renderStatus() {
-  const nFiles = Object.values(S.idx.files).filter((f) => !f.error).length;
-  const nChunks = S.idx.chunks.length;
+  const st = S.engine.stats();
+  const nFiles = st.documents - st.failed;
+  const nChunks = st.chunks;
   setChip('#stFolder', S.dir ? S.dir.name : 'Sin carpeta', S.dir ? 'ok' : 'off');
   setChip('#stIndex', S.dir ? (nChunks ? `${fmtN(nFiles)} documentos · ${fmtN(nChunks)} fragmentos` : 'Índice vacío') : 'Índice —', nChunks ? 'ok' : 'off');
-  const nVec = S.idx.has.reduce((a, b) => a + b, 0);
+  const nVec = st.vectors;
   let sem, semState;
   if (S.embLoading) { sem = 'Significado: cargando…'; semState = 'wait'; }
   else if (S.emb.ready) { sem = nChunks && nVec < nChunks ? `Significado: ${Math.round(100 * nVec / nChunks)} %` : 'Significado: activo'; semState = nVec < nChunks ? 'wait' : 'ok'; }
@@ -25,7 +26,7 @@ function renderStatus() {
   $('#btnUpdate').disabled = !S.dir || S.busy;
   $('#app').hidden = !S.dir;
   $('#emptyHint').hidden = !(S.dir && !nChunks && !S.busy);
-  const skN = S.idx.skippedCount ?? (S.idx.skipped || []).length;
+  const skN = S.skippedCount || 0;
   $('#emptySkipped').textContent = skN ? ` Hay ${fmtN(skN)} archivo(s) de un tipo que no puedo leer (detalle en Ajustes).` : '';
   $('#modelsHint').hidden = !(S.dir && !S.models?.canEmbed && !S.models?.canChat);
 }

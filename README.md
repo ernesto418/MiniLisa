@@ -190,4 +190,4 @@ See [`tests/README.md`](tests/README.md).
 
 ## License
 
-Pending: the repository owner must choose a license before publishing it. Without a `LICENSE` file, the code cannot legally be reused. Third-party components and their licenses (all permissive: MIT and Apache 2.0) are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+[MIT](LICENSE). Third-party components and their licenses (all permissive: MIT and Apache 2.0) are listed in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

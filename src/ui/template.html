@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data: 'wasm-unsafe-eval'; worker-src blob: data:; style-src 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; frame-src blob:;">
+<title>Buscador de notas · RAG local</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M20.6 3.4c-6.4-.6-11.5 1-14.2 4.3-2.3 2.8-2.5 6.3-.7 9.5L3.3 19.6l1.1 1.1 2.4-2.4c1.4.8 2.9 1.2 4.4 1.2 2 0 3.9-.7 5.4-2.2 3.2-3.2 4.2-8.3 4-13.9zm-5 12.8c-1.9 1.9-4.6 2.3-7 1.2l6.1-6.1-1.1-1.1-6.1 6.1c-1.1-2.4-.8-5 1-7.2 2-2.5 5.8-3.9 10.6-3.8.1 4.5-1.2 8.5-3.5 10.9z"/></svg>
+    <div><b>Buscador de notas</b><span class="sub">RAG local · funciona sin conexión</span></div>
+  </div>
+  <div class="status">
+    <span id="stFolder" class="chip" title="Carpeta de notas"></span>
+    <span id="stIndex" class="chip"></span>
+    <span id="stSem" class="chip click" title="Búsqueda por significado (modelo de IA pequeño)"></span>
+    <span id="stAI" class="chip click" title="IA que redacta respuestas"></span>
+  </div>
+  <div class="actions">
+    <button id="btnUpdate" title="Leer archivos nuevos o modificados">Actualizar índice</button>
+    <button id="btnSettings" class="ghost">Ajustes</button>
+  </div>
+</header>
+
+<section id="progress" hidden>
+  <div class="prog-row"><span id="progText"></span><button id="btnCancel" class="small ghost">Detener</button></div>
+  <div class="prog-track"><div id="progBar"></div></div>
+</section>
+
+<section id="banner" hidden><span id="bannerText"></span> <button id="btnBannerUpdate" class="small">Actualizar ahora</button></section>
+
+<section id="setup" hidden>
+  <div class="card setup-card">
+    <div id="setupMain">
+      <h1>Busca y pregunta en tus notas</h1>
+      <p>Elige la carpeta donde están tus notas exportadas (Word, PDF, páginas web .mht de OneNote, texto, PowerPoint, Excel, JSON…). Todo se procesa <b>en este ordenador</b>: nada se envía a internet.</p>
+      <ol class="steps">
+        <li><b>Elige la carpeta de notas.</b> El navegador te pedirá permiso para leerla. El índice se guarda en una subcarpeta <code>_rag_indice</code>, dentro de esa carpeta o, si es una carpeta compartida, en otra carpeta que elijas.</li>
+        <li><b>Elige la carpeta <code>modelos</code></b> que viene con este archivo, cuando te lo pida la aplicación. Activa la búsqueda por significado y la IA. (Si prefieres, sin modelos funciona la búsqueda por palabras.)</li>
+        <li><b>Espera a que se cree el índice</b> la primera vez. Después solo se leen los archivos nuevos o cambiados.</li>
+      </ol>
+      <div class="setup-actions">
+        <button id="btnResume" class="big" hidden></button>
+        <button id="btnPick" class="big">Elegir carpeta de notas</button>
+      </div>
+    </div>
+    <div id="noPicker" hidden>
+      <h1>Abre este archivo con Chrome o Edge</h1>
+      <p>Este navegador no permite que una página lea una carpeta. Abre <b>RAG-Notas.html</b> con Google Chrome o Microsoft Edge (botón derecho → Abrir con).</p>
+    </div>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <div class="searchbar card">
+    <div class="modes" role="tablist">
+      <button data-mode="search" class="on">Buscar</button>
+      <button data-mode="ask">Preguntar a la IA</button>
+    </div>
+    <form id="qform" autocomplete="off">
+      <input id="q" type="search" placeholder="Busca palabras o frases, p. ej.: presupuesto proveedor   o   &quot;acta de reunión&quot;" autofocus>
+      <button id="qbtn" type="submit">Buscar</button>
+    </form>
+    <div class="filters">
+      <span id="filterSel"><select id="fFolder" title="Filtrar por carpeta / proyecto"></select><select id="fType" title="Filtrar por tipo de archivo"></select></span>
+      <label class="check"><input type="checkbox" id="optInfix"> Buscar también dentro de palabras («coste» encuentra «sobrecoste»)</label>
+    </div>
+  </div>
+
+  <div id="modelsHint" class="card hint" hidden><b>Activa la búsqueda por significado y las respuestas de la IA:</b> elige la carpeta <code>modelos</code> que venía junto a este archivo. <button id="btnPickModels" class="small">Elegir carpeta de modelos</button></div>
+  <div id="emptyHint" class="card hint" hidden>El índice está vacío. Comprueba que la carpeta contiene archivos compatibles y pulsa <b>Actualizar índice</b>.<span id="emptySkipped"></span> <button id="btnPick2" class="small ghost">Elegir otra carpeta</button></div>
+
+  <section id="answer" class="card" hidden>
+    <div class="ans-head"><b>Respuesta</b><span id="ansStatus"></span><span class="sp"></span><button id="btnStop" class="small ghost" hidden>Detener</button></div>
+    <div id="ansBody"></div>
+    <div class="ans-note">Redactada por un modelo pequeño en este ordenador a partir de los fragmentos marcados en verde. Comprueba siempre las fuentes.</div>
+  </section>
+
+  <div class="cols">
+    <section class="results">
+      <div id="resInfo"></div>
+      <ol id="resList"></ol>
+    </section>
+    <aside id="detail" class="card"></aside>
+  </div>
+</main>
+
+<dialog id="dlgSettings">
+  <div class="dlg-head"><b>Ajustes</b><button id="btnCloseSettings" class="small ghost">Cerrar</button></div>
+  <div class="set-grid">
+    <div class="lbl">Carpeta de notas</div><div><span id="setNotes"></span> <button id="setChangeNotes" class="small ghost">Cambiar</button></div>
+    <div class="lbl">Carpeta de modelos</div><div><div id="setModels"></div><div class="mrep-actions"><button id="setChangeModels" class="small ghost">Elegir otra carpeta</button> <button id="setRescan" class="small ghost">Volver a revisar</button></div></div>
+    <div class="lbl">Modelo de IA</div><div><select id="setGguf"></select></div>
+    <div class="lbl">Fragmentos que lee la IA</div><div><input id="setK" type="number" min="1" max="8" step="1"> <span class="muted">más = respuestas más completas pero más lentas</span></div>
+    <div class="lbl">Tarjeta gráfica</div><div><label class="check"><input id="setGpu" type="checkbox"> Usar WebGPU para la IA (experimental)<span id="gpuNote" class="muted"></span></label></div>
+    <div class="lbl">Tamaño máximo por archivo</div><div><input id="setMax" type="number" min="1" step="1"> MB</div>
+    <div class="lbl">Dónde se guarda el índice</div><div><div id="setIndex"></div><div class="mrep-actions"><button id="setIndexOther" class="small ghost">Guardar en otra carpeta</button> <button id="setIndexInside" class="small ghost">Guardar dentro de la carpeta de notas</button></div></div>
+    <div class="lbl">Última actualización</div><div id="setUpdated"></div>
+    <div class="lbl">Archivos no compatibles</div><div id="setSkipped"></div>
+    <div class="lbl">Archivos con problemas</div><div id="setErrors"></div>
+  </div>
+  <div class="dlg-foot">
+    <button id="setRebuild" class="small ghost">Reconstruir índice desde cero</button>
+    <button id="setForget" class="small ghost">Olvidar carpetas</button>
+  </div>
+  <p class="muted small-print">Todo se ejecuta en este navegador, sin conexión. El índice se guarda en una subcarpeta <code>_rag_indice</code> (ver «Dónde se guarda el índice»); puedes borrarla cuando quieras.</p>
+</dialog>
+
+<dialog id="dlgIndex">
+  <div class="dlg-head"><b>Esta carpeta parece compartida</b></div>
+  <div class="dlg-body">
+    <p>En «<b id="dlgIndexName"></b>» hay archivos de otra aplicación que usan varias personas (por ejemplo <code>_version.json</code> o archivos <code>.lock</code>).</p>
+    <p>Recomendado: guarda el índice del buscador en <b>otra carpeta tuya</b>. Así la carpeta compartida <b>solo se lee</b> y no se crea nada en ella.</p>
+  </div>
+  <div class="dlg-foot"><button id="dlgIndexOther">Elegir carpeta para el índice</button><button id="dlgIndexInside" class="ghost">Guardarlo dentro de esta carpeta</button><span class="sp"></span><button id="dlgIndexCancel" class="ghost">Cancelar</button></div>
+</dialog>
+
+<div id="toasts"></div>
+<script type="text/plain" id="pdfworker">/*PDFWORKER*/</script>
+<script type="module">/*APPJS*/</script>
+</body>
+</html>

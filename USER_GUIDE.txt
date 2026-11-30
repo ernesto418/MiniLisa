@@ -1,0 +1,87 @@
+NOTES SEARCH (LOCAL RAG) - INSTRUCTIONS
+=======================================
+
+What it is
+----------
+An HTML page that searches your notes and answers questions with a small AI.
+Everything runs on your computer, inside the browser. It needs no internet,
+installs nothing and sends no data outside the PC.
+
+Note: the app's interface is in Spanish only. The button and menu names below
+are given in Spanish exactly as they appear, followed by their English meaning.
+
+Package contents
+----------------
+  RAG-Notas.html          the application (open it with Chrome or Edge)
+  modelos\runtime\        AI engines (WebAssembly)
+  modelos\busqueda\       model for searching by meaning (multilingual-e5-small, 130 MB)
+  modelos\ia\             model that writes the answers (Qwen3-0.6B, 380 MB)
+                          -> comes in the second zip (RAG-Notas-modelo-IA.zip).
+                             Unzip it INSIDE the RAG-Notas folder so that you end up
+                             with modelos\ia\Qwen3-0.6B-Q4_K_M.gguf
+
+Preparing your notes
+--------------------
+1. Export your OneNote notes to a folder of your own (for example
+   Documents\ProjectNotes). Ideally one subfolder per project. Formats it reads:
+   Word (.docx), PDF, web page (.mht/.mhtml/.html), text (.txt/.md/.csv),
+   PowerPoint (.pptx), Excel (.xlsx), OpenDocument (.odt), RTF and JSON.
+   In JSON files, each record (object) is one result.
+   Internal files of other apps (_version.json, .lock) are ignored.
+   In OneNote: File > Export > Section (or Page) > Word or PDF.
+2. Do not use the Desktop or the Downloads folder directly as your notes folder:
+   the browser may block them. Use a subfolder.
+
+First use
+---------
+1. Open RAG-Notas.html with Chrome or Edge (double-click, or right-click > Open with).
+2. Click "Elegir carpeta de notas" (Choose notes folder) and pick your folder.
+   The app only asks for permission to READ it. The index is saved in a
+   _rag_indice subfolder:
+   - for a regular folder, inside the notes folder itself;
+   - for a shared folder (one where another app keeps _version.json or .lock
+     files), the app detects it and asks you for another folder of your own for the index, so it writes
+     nothing to the shared folder. This can be changed in
+     Ajustes (Settings) > "Dónde se guarda el índice" (Where the index is saved).
+3. When asked, click "Elegir carpeta de modelos" (Choose models folder) and pick
+   the "modelos" folder from this package (this can also be done from
+   Ajustes / Settings).
+4. Wait for the index to finish. As a rough guide: about 300-600 fragments per
+   minute (one page of notes is 2-4 fragments). You can search in the meantime,
+   and you can click "Detener" (Stop): the work done so far is saved.
+
+Daily use
+---------
+- "Buscar" (Search): single words, phrases in quotes ("meeting minutes"),
+  filters by folder and type. It also finds related words by meaning.
+- "Preguntar a la IA" (Ask the AI): type a normal question. The AI reads the
+  fragments numbered in green and answers citing [1], [2]... Click a citation
+  to see the source. The first answer takes longer (it loads the model). After
+  that, usually between 15 seconds and 1 minute, depending on the computer.
+- If you add or change notes, click "Actualizar índice" (Update index): only
+  new or modified files are read.
+- Every time you open the browser, click "Continuar con <folder>" (Continue
+  with <folder>) to grant permission again (this is a browser security measure).
+
+Tips
+----
+- The AI is small: it is good at summarizing what it finds, but it can make
+  mistakes. Always check the sources.
+- If your computer has WebGPU, in Ajustes (Settings) you can try
+  "Usar WebGPU para la IA" (Use WebGPU for the AI) - experimental, may be faster.
+- You can use another .gguf model (for example a bigger, smarter one, such as
+  Qwen3-1.7B in Q4_K_M format): copy it into modelos\ia and select it in
+  Ajustes (Settings).
+- To delete everything the application creates, delete the _rag_indice folder
+  inside your notes folder.
+
+Common problems
+---------------
+- "Este navegador no permite que una página lea una carpeta" (This browser does
+  not allow a page to read a folder): use Chrome or Edge (not Firefox).
+- A file shows up as "sin texto" (no text): it is usually a scanned PDF (it is
+  an image).
+- Ajustes (Settings) > "Archivos no compatibles" (Unsupported files) lists the
+  files that cannot be read (for example images or OneNote .one files).
+- You lose the permission after restarting: this is normal; click
+  "Continuar con ..." (Continue with ...).

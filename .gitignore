@@ -1,0 +1,9 @@
+node_modules/
+dist/
+models/busqueda/*
+models/ia/*
+tests/.work/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db

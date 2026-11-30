@@ -1,0 +1,22 @@
+{
+  "name": "rag-notas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Buscador y RAG local para carpetas de notas: una sola página HTML que funciona sin conexión.",
+  "type": "module",
+  "scripts": {
+    "build": "node build/build.mjs",
+    "verify-models": "node scripts/verify-models.mjs",
+    "lint": "eslint \"src/**/*.js\"",
+    "test": "python3 tests/run_all.py"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@wllama/wllama": "3.13.0",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "8.57.1"
+  }
+}

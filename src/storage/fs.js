@@ -6,9 +6,24 @@ const INDEX_DIR = '_rag_index';
 // ---------- permissions ----------
 const hasPicker = () => typeof window.showDirectoryPicker === 'function';
 
+// A remembered folder can stop answering (moved, renamed or deleted, drive offline…): the browser then
+// never settles its promises. Every query on a folder handle is given this long before it counts as broken.
+const HANDLE_TIMEOUT_MS = 4000;
+
+class FolderNotResponding extends Error {
+  constructor(handle) { super(`The folder "${handle?.name}" does not respond`); this.name = 'FolderNotResponding'; this.handle = handle; }
+}
+
+function answerOrTimeout(promise, handle, ms = HANDLE_TIMEOUT_MS) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new FolderNotResponding(handle)), ms); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+// Only the query is timed: requestPermission waits for the person to answer the browser's prompt.
 async function permission(handle, mode, ask) {
   const opts = { mode };
-  if ((await handle.queryPermission(opts)) === 'granted') return true;
+  if ((await answerOrTimeout(handle.queryPermission(opts), handle)) === 'granted') return true;
   if (!ask) return false;
   return (await handle.requestPermission(opts)) === 'granted';
 }
@@ -46,4 +61,4 @@ async function getFileByPath(dir, path) {
   return (await d.getFileHandle(parts[parts.length - 1])).getFile();
 }
 
-export { INDEX_DIR, hasPicker, permission, BOOKKEEPING, walk, looksShared, getFileByPath };
+export { INDEX_DIR, HANDLE_TIMEOUT_MS, FolderNotResponding, answerOrTimeout, hasPicker, permission, BOOKKEEPING, walk, looksShared, getFileByPath };

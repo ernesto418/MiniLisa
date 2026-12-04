@@ -1,5 +1,5 @@
 // Index persistence (_rag_index/index.json + vectors.bin) and where it lives for each notes folder.
-import { INDEX_DIR } from './fs.js';
+import { FolderNotResponding, INDEX_DIR, answerOrTimeout } from './fs.js';
 import { kvGet, kvSet } from './kv.js';
 
 // ---------- index persistence ----------
@@ -25,18 +25,33 @@ async function readIndexFile(dir, name, sub = '') {
 }
 
 // remembered index location per notes folder: [{ notes: handle, index: handle|null }]  (null = inside the notes folder)
-async function getIndexPlace(notes) {
-  const list = (await kvGet('indexFor').catch(() => null)) || [];
-  for (const p of list) { try { if (await p.notes.isSameEntry(notes)) return p; } catch { /* stale */ } }
-  return undefined;
+// Every remembered folder is compared at once, each with a time limit. Entries whose folder does not respond are
+// removed from the list and passed to onForgotten(names), so one broken entry cannot block opening any folder.
+async function sameAs(list, notes) {
+  return Promise.all(list.map((p) => answerOrTimeout(p.notes.isSameEntry(notes), p.notes)
+    .then((same) => (same ? 'same' : 'other'), (e) => (e instanceof FolderNotResponding ? 'dead' : 'stale'))));
 }
 
-async function setIndexPlace(notes, index) {
+async function getIndexPlace(notes, onForgotten) {
   const list = (await kvGet('indexFor').catch(() => null)) || [];
-  const keep = [];
-  for (const p of list) { try { if (!(await p.notes.isSameEntry(notes))) keep.push(p); } catch { /* drop */ } }
-  keep.push({ notes, index });
+  const verdict = await sameAs(list, notes);
+  const dead = list.filter((_, i) => verdict[i] === 'dead');
+  if (dead.length) {
+    await kvSet('indexFor', list.filter((_, i) => verdict[i] !== 'dead'));
+    onForgotten?.(dead.map((p) => p.notes?.name));
+  }
+  return list[verdict.indexOf('same')];
+}
+
+// index = undefined forgets the entry of this notes folder
+async function setIndexPlace(notes, index, onForgotten) {
+  const list = (await kvGet('indexFor').catch(() => null)) || [];
+  const verdict = await sameAs(list, notes);
+  const keep = list.filter((_, i) => verdict[i] === 'other');
+  if (index !== undefined) keep.push({ notes, index });
   await kvSet('indexFor', keep);
+  const dead = list.filter((_, i) => verdict[i] === 'dead');
+  if (dead.length) onForgotten?.(dead.map((p) => p.notes?.name));
 }
 
 export { INDEX_FILE, VECTORS_FILE, indexDirHandle, writeIndexFile, readIndexFile, getIndexPlace, setIndexPlace };

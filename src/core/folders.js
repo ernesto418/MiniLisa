@@ -1,9 +1,10 @@
 // Folder flows: choosing the notes folder, where the index is stored, and the models folder.
 import { loadEmbedder } from '../ai/loader.js';
 import { checkChanges, loadIndex, saveIndex, updateIndex } from './indexer.js';
+import { forgetModelsFolder, forgetNotesFolder, reportForgotten } from './stale.js';
 import { S, resetIndex } from './state.js';
 import { renderSettings } from '../settings/settings.js';
-import { looksShared, permission } from '../storage/fs.js';
+import { FolderNotResponding, answerOrTimeout, looksShared, permission } from '../storage/fs.js';
 import { getIndexPlace, setIndexPlace } from '../storage/index-store.js';
 import { kvGet, kvSet } from '../storage/kv.js';
 import { CHAT_KEYS, findModels, missingList } from '../storage/models.js';
@@ -23,12 +24,26 @@ const safeSub = (name) => (name || 'notes').replace(/[\\/:*?"<>|]+/g, '_').slice
 
 // Where does the index of this notes folder live? Returns true when a writable place is ready.
 async function resolveIndexPlace(h, ask) {
-  let place = await getIndexPlace(h);
-  if (place === undefined && ask && (await looksShared(h).catch(() => false))) {
-    const choice = await askIndexPlace(h.name);
-    if (!choice) return false;
-    place = { index: choice === 'inside' ? null : choice };
-    await setIndexPlace(h, place.index);
+  const forgotten = (names) => reportForgotten('other', names);
+  let place = await getIndexPlace(h, forgotten);
+  let lost = null; // name of a remembered index folder that does not respond
+  if (place?.index) {
+    try { await answerOrTimeout(place.index.queryPermission({ mode: 'readwrite' }), place.index); }
+    catch (e) {
+      if (!(e instanceof FolderNotResponding)) throw e;
+      if (!ask) return false; // at startup: keep it until the person opens the folder and can be asked
+      lost = place.index.name; place = undefined;
+      await setIndexPlace(h, undefined, forgotten);
+    }
+  }
+  if (place === undefined && ask) {
+    const shared = await looksShared(h).catch(() => false);
+    if (shared || lost) {
+      const choice = await askIndexPlace(h.name, { shared, lost });
+      if (!choice) return false;
+      place = { index: choice === 'inside' ? null : choice };
+      await setIndexPlace(h, place.index, forgotten);
+    }
   }
   if (place?.index) {
     if (!(await permission(place.index, 'readwrite', ask))) { if (ask) toast(`No permission to write to the index folder "${place.index.name}".`, 'error'); return false; }
@@ -40,10 +55,16 @@ async function resolveIndexPlace(h, ask) {
   return true;
 }
 
-// Shown when the notes folder looks shared with other people (e.g. it contains _version.json or *.lock files).
-function askIndexPlace(name) {
+// Shown when the notes folder looks shared with other people (e.g. it contains _version.json or *.lock files),
+// or when the folder its index was saved in (`lost`) does not respond any more.
+function askIndexPlace(name, { shared = true, lost = null } = {}) {
   return new Promise((resolve) => {
     const dlg = $('#dlgIndex');
+    $('#dlgIndexHead').textContent = lost ? 'Where should the index be saved?' : 'This folder looks shared';
+    $('#dlgIndexStale').hidden = !lost;
+    $('#dlgIndexStaleName').textContent = lost || '';
+    $('#dlgIndexShared').hidden = !shared;
+    $('#dlgIndexRec').hidden = !shared;
     $('#dlgIndexName').textContent = name;
     const done = (v) => { dlg.close(); resolve(v); };
     $('#dlgIndexOther').onclick = async () => {
@@ -58,7 +79,10 @@ function askIndexPlace(name) {
 }
 
 async function openNotes(h, ask, fresh = false) {
-  if (!(await permission(h, 'read', ask))) { toast('No permission to read the folder. Click again and choose "Allow".', 'error'); return false; }
+  let readable;
+  try { readable = await permission(h, 'read', ask); }
+  catch (e) { if (e instanceof FolderNotResponding) { await forgetNotesFolder(h); return false; } throw e; }
+  if (!readable) { toast('No permission to read the folder. Click again and choose "Allow".', 'error'); return false; }
   if (!(await resolveIndexPlace(h, ask))) return false;
   S.dir = h; await kvSet('notesDir', h);
   $('#setup').hidden = true;
@@ -95,13 +119,19 @@ async function connectModels(h, ask, explicit = false) {
   let dir = h;
   if (!dir) {
     const stored = await kvGet('modelsDir');
-    if (stored) { try { if (await permission(stored, 'read', ask)) dir = stored; } catch { /* moved */ } }
+    if (stored) {
+      try { if (await permission(stored, 'read', ask)) dir = stored; }
+      catch (e) { if (e instanceof FolderNotResponding) await forgetModelsFolder(stored); /* otherwise moved */ }
+    }
   }
   if (!dir && S.dir) {
     for (const name of ['models', '_rag_models', 'modelos']) { try { dir = await S.dir.getDirectoryHandle(name); break; } catch { /* none */ } }
   }
   if (!dir) { S.models = null; renderStatus(); renderSettings(); return; }
-  if (h && !(await permission(h, 'read', true))) return;
+  if (h) {
+    try { if (!(await permission(h, 'read', true))) return; }
+    catch (e) { if (!(e instanceof FolderNotResponding)) throw e; await forgetModelsFolder(h); renderStatus(); renderSettings(); return; }
+  }
   try {
     const m = await findModels(dir);
     if (!m.canEmbed && !m.canChat && explicit) toast(`I cannot find the model files in the folder "${dir.name}". See the details in Settings.`, 'error');

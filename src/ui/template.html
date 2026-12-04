@@ -110,12 +110,23 @@
 </dialog>
 
 <dialog id="dlgIndex">
-  <div class="dlg-head"><b>This folder looks shared</b></div>
+  <div class="dlg-head"><b id="dlgIndexHead">This folder looks shared</b></div>
   <div class="dlg-body">
-    <p>"<b id="dlgIndexName"></b>" contains files of another application used by several people (for example <code>_version.json</code> or <code>.lock</code> files).</p>
-    <p>Recommended: save the search index in <b>another folder of yours</b>. That way the shared folder is <b>only read</b> and nothing is created in it.</p>
+    <p id="dlgIndexStale" hidden>The folder where the index of this notes folder was saved, "<b id="dlgIndexStaleName"></b>", does not respond (it may have been moved or deleted, or its drive is not connected), so it has been forgotten.</p>
+    <p id="dlgIndexShared">"<b id="dlgIndexName"></b>" contains files of another application used by several people (for example <code>_version.json</code> or <code>.lock</code> files).</p>
+    <p id="dlgIndexRec">Recommended: save the search index in <b>another folder of yours</b>. That way the shared folder is <b>only read</b> and nothing is created in it.</p>
   </div>
   <div class="dlg-foot"><button id="dlgIndexOther">Choose a folder for the index</button><button id="dlgIndexInside" class="ghost">Save it inside this folder</button><span class="sp"></span><button id="dlgIndexCancel" class="ghost">Cancel</button></div>
+</dialog>
+
+<dialog id="dlgStale">
+  <div class="dlg-head"><b>A remembered folder does not respond</b></div>
+  <div class="dlg-body">
+    <p>This browser remembered these folders, but it gets no answer from them. They may have been moved, renamed or deleted, or the drive or network folder is not connected:</p>
+    <ul id="dlgStaleList"></ul>
+    <p>They have been <b>forgotten</b> so they cannot block the app. Nothing in them was deleted. Choose them again to keep working with them.</p>
+  </div>
+  <div class="dlg-foot"><button id="dlgStaleNotes">Choose notes folder</button><button id="dlgStaleModels">Choose models folder</button><span class="sp"></span><button id="dlgStaleClose" class="ghost">Close</button></div>
 </dialog>
 
 <div id="toasts"></div>

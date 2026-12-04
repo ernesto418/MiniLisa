@@ -15,6 +15,7 @@ npm test                                # = python3 tests/run_all.py (engine tes
 | `harness.py` | starts the browser, simulates the folder picker and provides helpers |
 | `test_notes.py` | regular folder: every connector, keyword and semantic search, AI with citations, saved index, incremental update, no network requests |
 | `test_shared.py` | shared folder: index stored in another folder without writing anything to the shared one, other apps' internal files ignored, generic JSON (one result per record), broken JSON reported, unsupported files listed |
+| `test_stale.py` | remembered folders that no longer answer (moved, deleted, drive offline): the app still starts and opens folders, forgets the broken ones and tells the person, and asks again where to save the index if its folder is the broken one |
 
 Variables:
 - `CHROME_PATH`: the browser to use (by default, `google-chrome` or `chromium` if installed; otherwise, Playwright's Chromium).
